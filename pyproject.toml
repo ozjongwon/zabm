@@ -20,6 +20,7 @@ zabm = "zabm.cli:main"
 dev = [
   "pre-commit==3.8.0",
   "pyright[nodejs]==1.1.414",
+  "pytest-xdist>=3.8.0",
   "ruff==0.17.4",
 ]
 test = [
@@ -31,7 +32,7 @@ eval = []
 where = ["src"]
 
 [tool.pytest.ini_options]
-addopts = "-ra"
+addopts = "-ra -n auto"
 testpaths = ["tests"]
 
 [tool.ruff]
