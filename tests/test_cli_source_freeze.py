@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from test_cli_specification import FIXTURE_PDF, run_cli
+from conftest import FIXTURE_PDF, run_cli
 
 
 def write_json(path: Path, payload: dict[str, Any]) -> None:

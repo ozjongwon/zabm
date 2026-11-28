@@ -2,43 +2,25 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
-from test_cli_procedure import (
+from conftest import (
     complete_procedure_lines,
     prepare_procedure_fixture,
-)
-from test_cli_procedure import download_and_ingest as download_and_ingest_procedure
-from test_cli_specification import (
-    download_and_ingest,
     prepare_source_fixture,
     provider_server,
+    run_cli,
+)
+from conftest import (
+    download_and_ingest as download_and_ingest_procedure,
+)
+from conftest import (
+    download_and_ingest_specification_only as download_and_ingest,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 KOREAN_SAMPLE_SET = REPO_ROOT / "data" / "korean" / "sample-set-v1.json"
-
-
-def run_cli(
-    *args: str,
-    env: dict[str, str] | None = None,
-) -> subprocess.CompletedProcess[str]:
-    effective_env = os.environ.copy()
-    effective_env.pop("PYTHONPATH", None)
-    if env is not None:
-        effective_env.update(env)
-    return subprocess.run(
-        [sys.executable, "-m", "zabm", *args],
-        cwd=REPO_ROOT,
-        env=effective_env,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
 
 
 def test_cli_declines_an_out_of_scope_request_before_loading_evidence(

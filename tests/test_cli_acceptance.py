@@ -6,7 +6,7 @@ import statistics
 from pathlib import Path
 from typing import Any
 
-from test_cli_specification import run_cli
+from conftest import run_cli
 
 CATEGORY_COUNTS = {
     "specification": 36,

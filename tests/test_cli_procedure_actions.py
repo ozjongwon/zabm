@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from conftest import download_and_ingest, run_cli, write_fixture_pdf
 from cross_layout_corpus import ingest_corpus, materialize_corpus, write_positioned_pdf
-from test_cli_procedure import download_and_ingest, run_cli, write_fixture_pdf
 
 
 def prepare_action_fixture(

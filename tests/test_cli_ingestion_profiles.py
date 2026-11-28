@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from test_cli_specification import FIXTURE_PDF, run_cli
+from conftest import FIXTURE_PDF, run_cli
 
 
 def prepare_profile_fixture(

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from test_cli_specification import provider_server
+from conftest import provider_server
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

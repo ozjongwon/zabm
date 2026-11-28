@@ -7,13 +7,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import run_cli
 from cross_layout_corpus import (
     CorpusWorkspace,
     ingest_corpus,
     materialize_corpus,
     read_catalog,
 )
-from test_cli_procedure import run_cli
 
 
 @pytest.fixture(scope="module")

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from test_cli_procedure import run_cli
+from conftest import run_cli
 
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "cross-layout-v1"
 

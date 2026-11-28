@@ -5,8 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from test_cli_procedure import download_and_ingest, write_fixture_pdf
-from test_cli_specification import run_cli
+from conftest import download_and_ingest, run_cli, write_fixture_pdf
 
 
 def prepare_coverage_fixture(tmp_path: Path) -> tuple[Path, Path, Path, Path]:

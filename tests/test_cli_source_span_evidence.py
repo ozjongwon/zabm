@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from test_cli_procedure import (
+from conftest import (
     complete_procedure_lines,
     download_and_ingest,
     prepare_procedure_fixture,

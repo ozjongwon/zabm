@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import run_cli
 from cross_layout_corpus import (
     CorpusWorkspace,
     ingest_corpus,
@@ -13,7 +14,6 @@ from cross_layout_corpus import (
     read_catalog,
     write_positioned_pdf,
 )
-from test_cli_procedure import run_cli
 
 
 def _workspace_with_boundary_profile(

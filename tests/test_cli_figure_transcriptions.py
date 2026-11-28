@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import run_cli
 from cross_layout_corpus import ingest_corpus, materialize_corpus
-from test_cli_procedure import run_cli
 
 
 def _transcription_artifact() -> dict[str, Any]:

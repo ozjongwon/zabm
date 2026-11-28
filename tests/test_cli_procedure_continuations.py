@@ -5,13 +5,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from conftest import run_cli
 from cross_layout_corpus import (
     CorpusWorkspace,
     ingest_corpus,
     materialize_corpus,
     write_positioned_pdf,
 )
-from test_cli_procedure import run_cli
 
 
 def _workspace_with_pages(

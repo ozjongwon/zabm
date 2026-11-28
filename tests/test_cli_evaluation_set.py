@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from test_cli_specification import run_cli
+from conftest import run_cli
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EVALUATION_SET = REPO_ROOT / "data" / "evaluation" / "evaluation-set-v1.json"

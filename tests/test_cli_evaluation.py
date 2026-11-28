@@ -12,8 +12,7 @@ from pathlib import Path
 from threading import Thread
 from typing import Any, cast
 
-from test_cli_procedure import write_fixture_pdf
-from test_cli_specification import fake_route_for_question, run_cli
+from conftest import fake_route_for_question, run_cli, write_fixture_pdf
 
 
 def _write_json(path: Path, payload: Any) -> None:

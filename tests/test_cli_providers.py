@@ -8,17 +8,14 @@ import sys
 from pathlib import Path
 from typing import cast
 
+from conftest import download_and_ingest_specification_only as download_and_ingest
+from conftest import prepare_source_fixture, provider_server
 from test_cli_evaluation import (
     prepare_evaluation_fixture,
     write_evaluation_fixture,
 )
 from test_cli_evaluation import (
     run_evaluation as run_evaluation_command,
-)
-from test_cli_specification import (
-    download_and_ingest,
-    prepare_source_fixture,
-    provider_server,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
