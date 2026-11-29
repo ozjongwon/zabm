@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 from conftest import (
     complete_procedure_lines,
+    korean_review,
     prepare_procedure_fixture,
     prepare_source_fixture,
     provider_server,
@@ -18,9 +18,6 @@ from conftest import (
 from conftest import (
     download_and_ingest_specification_only as download_and_ingest,
 )
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-KOREAN_SAMPLE_SET = REPO_ROOT / "data" / "korean" / "sample-set-v1.json"
 
 
 def test_cli_declines_an_out_of_scope_request_before_loading_evidence(
@@ -91,53 +88,12 @@ def test_cli_returns_the_english_answer_when_korean_output_is_disabled(
     assert not any("\uac00" <= character <= "\ud7a3" for character in result.stdout)
 
 
-def _korean_review(
-    tmp_path: Path,
-    *,
-    status: str = "approved",
-) -> tuple[Path, dict[str, str]]:
-    sample_bytes = KOREAN_SAMPLE_SET.read_bytes()
-    review_path = tmp_path / "korean-review.json"
-    review_path.write_text(
-        json.dumps(
-            {
-                "artifact_version": "korean-review-v1",
-                "review_id": "test-korean-review-v1",
-                "language": "ko",
-                "sample_set_id": "korean-sample-set-v1",
-                "sample_set_sha256": hashlib.sha256(sample_bytes).hexdigest(),
-                "status": status,
-                "reviewer": "test-reviewer" if status == "approved" else None,
-                "reviewed_at": "2026-11-25" if status == "approved" else None,
-                "scores": {
-                    "correctness": 1.0 if status == "approved" else None,
-                    "fluency": 1.0 if status == "approved" else None,
-                },
-                "checks": {
-                    "values_preserved": status == "approved",
-                    "units_preserved": status == "approved",
-                    "conditions_preserved": status == "approved",
-                    "statuses_preserved": status == "approved",
-                    "warnings_preserved": status == "approved",
-                    "citations_preserved": status == "approved",
-                },
-            }
-        ),
-        encoding="utf-8",
-    )
-    return review_path, {
-        "ZABM_KOREAN_OUTPUT": "1",
-        "ZABM_KOREAN_SAMPLE_SET": str(KOREAN_SAMPLE_SET),
-        "ZABM_KOREAN_REVIEW": str(review_path),
-    }
-
-
 def test_cli_returns_reviewed_korean_prose_with_preserved_canonical_facts(
     tmp_path: Path,
 ) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     download_and_ingest(manifest_path, evidence_path, data_dir)
-    _, environment = _korean_review(tmp_path)
+    _, environment = korean_review(tmp_path)
     environment["ZABM_KOREAN_SAMPLE_SET"] = ""
     route: dict[str, Any] = {
         "intent": "specification",
@@ -261,7 +217,7 @@ def test_cli_keeps_korean_output_disabled_until_the_review_is_approved(
 ) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     download_and_ingest(manifest_path, evidence_path, data_dir)
-    _, environment = _korean_review(tmp_path, status="pending")
+    _, environment = korean_review(tmp_path, status="pending")
 
     result = run_cli(
         "ask",
@@ -293,7 +249,7 @@ def test_cli_explicit_english_language_overrides_korean_question_detection(
 ) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     download_and_ingest(manifest_path, evidence_path, data_dir)
-    _, environment = _korean_review(tmp_path)
+    _, environment = korean_review(tmp_path)
     route: dict[str, Any] = {
         "intent": "specification",
         "normalized_question": "What is the Trail Post Standard Remote clamp bolt torque?",
@@ -345,7 +301,7 @@ def test_cli_explicit_english_language_overrides_korean_question_detection(
 def test_cli_reports_korean_review_coverage_outside_the_v1_acceptance_gate(
     tmp_path: Path,
 ) -> None:
-    review_path, environment = _korean_review(tmp_path)
+    review_path, environment = korean_review(tmp_path)
 
     result = run_cli(
         "korean-review",
@@ -387,7 +343,7 @@ def test_cli_rejects_korean_prose_that_changes_a_canonical_value(
 ) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     download_and_ingest(manifest_path, evidence_path, data_dir)
-    _, environment = _korean_review(tmp_path)
+    _, environment = korean_review(tmp_path)
     generated = {
         "sentences": [
             {
@@ -462,7 +418,7 @@ def test_cli_preserves_procedure_warnings_and_citations_in_korean(
         compatibility_path,
         data_dir,
     )
-    _, environment = _korean_review(tmp_path)
+    _, environment = korean_review(tmp_path)
     procedure_id = "test-manual#trail-post-spring-replacement-p1"
     generated = {
         "sentences": [
@@ -582,7 +538,7 @@ def test_cli_preserves_procedure_warnings_and_citations_in_korean(
 def test_cli_translates_a_clarification_without_changing_its_status(
     tmp_path: Path,
 ) -> None:
-    _, environment = _korean_review(tmp_path)
+    _, environment = korean_review(tmp_path)
     route = {
         "intent": "ambiguous",
         "normalized_question": "Trail Post",

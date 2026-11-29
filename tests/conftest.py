@@ -554,6 +554,50 @@ def provider_server(
         thread.join(timeout=5)
 
 
+KOREAN_SAMPLE_SET = REPO_ROOT / "data" / "korean" / "sample-set-v1.json"
+
+
+def korean_review(
+    tmp_path: Path,
+    *,
+    status: str = "approved",
+) -> tuple[Path, dict[str, str]]:
+    sample_bytes = KOREAN_SAMPLE_SET.read_bytes()
+    review_path = tmp_path / "korean-review.json"
+    review_path.write_text(
+        json.dumps(
+            {
+                "artifact_version": "korean-review-v1",
+                "review_id": "test-korean-review-v1",
+                "language": "ko",
+                "sample_set_id": "korean-sample-set-v1",
+                "sample_set_sha256": hashlib.sha256(sample_bytes).hexdigest(),
+                "status": status,
+                "reviewer": "test-reviewer" if status == "approved" else None,
+                "reviewed_at": "2026-11-25" if status == "approved" else None,
+                "scores": {
+                    "correctness": 1.0 if status == "approved" else None,
+                    "fluency": 1.0 if status == "approved" else None,
+                },
+                "checks": {
+                    "values_preserved": status == "approved",
+                    "units_preserved": status == "approved",
+                    "conditions_preserved": status == "approved",
+                    "statuses_preserved": status == "approved",
+                    "warnings_preserved": status == "approved",
+                    "citations_preserved": status == "approved",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    return review_path, {
+        "ZABM_KOREAN_OUTPUT": "1",
+        "ZABM_KOREAN_SAMPLE_SET": str(KOREAN_SAMPLE_SET),
+        "ZABM_KOREAN_REVIEW": str(review_path),
+    }
+
+
 def fake_route_for_question(question: str) -> dict[str, Any]:
     normalized = question.casefold()
     out_of_scope_terms = (
