@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from conftest import run_cli
+from conftest import pdf_escape, run_cli
 
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "cross-layout-v1"
 
@@ -187,14 +187,10 @@ def _content_stream(lines: list[list[Any]]) -> bytes:
         font = str(style.get("font", "F1"))
         size = float(style.get("size", 10))
         commands.append(f"/{font} {size:g} Tf")
-        commands.append(f"1 0 0 1 {x} {y} Tm ({_pdf_escape(text)}) Tj")
+        commands.append(f"1 0 0 1 {x} {y} Tm ({pdf_escape(text)}) Tj")
     commands.append("ET")
     stream = "\n".join(commands).encode("latin-1")
     return f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream"
-
-
-def _pdf_escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from conftest import provider_server
+from conftest import provider_server, write_fixture_pdf
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,47 +25,6 @@ def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
     )
-
-
-def write_fixture_pdf(path: Path, lines: list[str]) -> None:
-    commands = [f"({_pdf_escape(line)}) Tj 0 -18 Td" for line in lines]
-    stream = f"BT /F1 10 Tf 72 720 Td {' '.join(commands)} ET".encode()
-    objects = [
-        b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
-        (
-            b"<< /Type /Page /Parent 2 0 R "
-            b"/Resources << /Font << /F1 4 0 R >> >> "
-            b"/MediaBox [0 0 612 792] /Contents 5 0 R >>"
-        ),
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream",
-    ]
-
-    document = bytearray(b"%PDF-1.3\n%\xe2\xe3\xcf\xd3\n")
-    offsets = [0]
-    for number, body in enumerate(objects, start=1):
-        offsets.append(len(document))
-        document.extend(f"{number} 0 obj\n".encode())
-        document.extend(body)
-        document.extend(b"\nendobj\n")
-
-    xref_offset = len(document)
-    document.extend(f"xref\n0 {len(objects) + 1}\n".encode())
-    document.extend(b"0000000000 65535 f \n")
-    for offset in offsets[1:]:
-        document.extend(f"{offset:010d} 00000 n \n".encode())
-    document.extend(
-        (
-            f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
-            f"startxref\n{xref_offset}\n%%EOF\n"
-        ).encode()
-    )
-    path.write_bytes(document)
-
-
-def _pdf_escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
 def prepare_compatibility_fixture(tmp_path: Path) -> tuple[Path, Path, Path, Path]:

@@ -7,6 +7,7 @@ from typing import Any
 from conftest import (
     complete_procedure_lines,
     download_and_ingest,
+    pdf_escape,
     prepare_procedure_fixture,
     run_cli,
 )
@@ -15,7 +16,7 @@ LIGATURE = "\ufb03"
 
 
 def write_ligature_fixture_pdf(path: Path, lines: list[str]) -> None:
-    commands = [f"({_pdf_escape(line.replace(LIGATURE, chr(1)))}) Tj 0 -18 Td" for line in lines]
+    commands = [f"({pdf_escape(line.replace(LIGATURE, chr(1)))}) Tj 0 -18 Td" for line in lines]
     stream = f"BT /F1 10 Tf 72 720 Td {' '.join(commands)} ET".encode("latin-1")
     to_unicode = b"""/CIDInit /ProcSet findresource begin
 12 dict begin
@@ -70,10 +71,6 @@ end
         ).encode()
     )
     path.write_bytes(document)
-
-
-def _pdf_escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
 def test_catalog_binds_steps_and_warnings_to_exact_source_spans(tmp_path: Path) -> None:

@@ -35,12 +35,12 @@ def run_cli(*args: str, env: dict[str, str] | None = None) -> subprocess.Complet
     )
 
 
-def _pdf_escape(text: str) -> str:
+def pdf_escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
 def write_fixture_pdf(path: Path, lines: list[str]) -> None:
-    commands = [f"({_pdf_escape(line)}) Tj 0 -18 Td" for line in lines]
+    commands = [f"({pdf_escape(line)}) Tj 0 -18 Td" for line in lines]
     stream = f"BT /F1 10 Tf 72 720 Td {' '.join(commands)} ET".encode()
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
@@ -82,7 +82,7 @@ def _positioned_text_stream(
     commands: list[str] = []
     for x, y, font_size, text in positioned_lines:
         font_name = "F2" if font_size >= 12 else "F1"
-        commands.append(f"1 0 0 1 {x} {y} Tm /{font_name} {font_size} Tf ({_pdf_escape(text)}) Tj")
+        commands.append(f"1 0 0 1 {x} {y} Tm /{font_name} {font_size} Tf ({pdf_escape(text)}) Tj")
     stream = f"BT {' '.join(commands)} ET".encode()
     return f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream"
 
@@ -156,7 +156,7 @@ def write_split_step_fixture_pdf(path: Path, lines: list[str]) -> None:
         (72, 580, "Proceed to Remote System Bleed."),
         (72, 560, "Proceed to Remote System Bleed."),
     ]
-    commands = [f"1 0 0 1 {x} {y} Tm ({_pdf_escape(text)}) Tj" for x, y, text in positioned_lines]
+    commands = [f"1 0 0 1 {x} {y} Tm ({pdf_escape(text)}) Tj" for x, y, text in positioned_lines]
     stream = f"BT /F1 10 Tf {' '.join(commands)} ET".encode()
     write_pdf_stream(path, stream)
 
