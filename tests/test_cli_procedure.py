@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
 from conftest import (
     complete_procedure_lines,
     download_and_ingest,
@@ -21,6 +22,7 @@ from pypdf import PdfReader
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.slow
 def test_cli_returns_every_ordered_step_and_warning_with_citations(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_procedure_fixture(tmp_path, complete_procedure_lines())
@@ -75,6 +77,7 @@ def test_cli_returns_every_ordered_step_and_warning_with_citations(tmp_path: Pat
         assert " ".join(step["text"].split()) in source_text
 
 
+@pytest.mark.slow
 def test_cli_uses_the_local_provider_for_complete_procedure_phrasing(
     tmp_path: Path,
 ) -> None:
@@ -138,6 +141,7 @@ def test_cli_uses_the_local_provider_for_complete_procedure_phrasing(
     assert len(requests) == 2
 
 
+@pytest.mark.slow
 def test_cli_refuses_a_truncated_procedure_without_returning_steps(tmp_path: Path) -> None:
     lines = [
         "17 Trail Post spring replacement",
@@ -173,6 +177,7 @@ def test_cli_refuses_a_truncated_procedure_without_returning_steps(tmp_path: Pat
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_extracts_steps_with_separate_number_markers_and_navigation_notes(
     tmp_path: Path,
 ) -> None:
@@ -209,6 +214,7 @@ def test_cli_extracts_steps_with_separate_number_markers_and_navigation_notes(
     ]
 
 
+@pytest.mark.slow
 def test_cli_uses_the_preceding_heading_when_a_continuation_page_has_styled_notes(
     tmp_path: Path,
 ) -> None:
@@ -245,6 +251,7 @@ def test_cli_uses_the_preceding_heading_when_a_continuation_page_has_styled_note
     ]
 
 
+@pytest.mark.slow
 def test_cli_accepts_a_numbered_test_function_section_as_a_procedure(
     tmp_path: Path,
 ) -> None:
@@ -279,6 +286,7 @@ def test_cli_accepts_a_numbered_test_function_section_as_a_procedure(
     assert [step["number"] for step in response["procedure"]["steps"]] == [1, 2]
 
 
+@pytest.mark.slow
 def test_cli_matches_a_procedure_using_model_context_from_the_source_title(
     tmp_path: Path,
 ) -> None:
@@ -316,6 +324,7 @@ def test_cli_matches_a_procedure_using_model_context_from_the_source_title(
     assert response["procedure"]["title"] == "Test Function"
 
 
+@pytest.mark.slow
 def test_cli_routes_explicit_steps_for_hose_installation_to_a_procedure(
     tmp_path: Path,
 ) -> None:
@@ -353,6 +362,7 @@ def test_cli_routes_explicit_steps_for_hose_installation_to_a_procedure(
     assert response["procedure"]["title"] == "Hose Sizing and Remote Installation"
 
 
+@pytest.mark.slow
 def test_cli_matches_a_size_and_install_request_to_hose_sizing(
     tmp_path: Path,
 ) -> None:
@@ -390,6 +400,7 @@ def test_cli_matches_a_size_and_install_request_to_hose_sizing(
     assert response["procedure"]["title"] == "Hose Sizing and Remote Installation"
 
 
+@pytest.mark.slow
 def test_cli_matches_an_ordered_test_function_request(
     tmp_path: Path,
 ) -> None:
@@ -427,6 +438,7 @@ def test_cli_matches_an_ordered_test_function_request(
     assert response["procedure"]["title"] == "Test Function"
 
 
+@pytest.mark.slow
 def test_cli_matches_a_function_confirmation_request(
     tmp_path: Path,
 ) -> None:
@@ -464,6 +476,7 @@ def test_cli_matches_a_function_confirmation_request(
     assert response["procedure"]["title"] == "Test Function"
 
 
+@pytest.mark.slow
 def test_cli_matches_step_wording_to_the_containing_procedure(
     tmp_path: Path,
 ) -> None:
@@ -502,6 +515,7 @@ def test_cli_matches_step_wording_to_the_containing_procedure(
     assert response["procedure"]["match"] is None
 
 
+@pytest.mark.slow
 def test_cli_matches_a_step_behavior_question_to_its_procedure(
     tmp_path: Path,
 ) -> None:
@@ -539,6 +553,7 @@ def test_cli_matches_a_step_behavior_question_to_its_procedure(
     assert response["procedure"]["title"] == "Test Function"
 
 
+@pytest.mark.slow
 def test_cli_reports_partial_evidence_for_an_incomplete_matching_section(
     tmp_path: Path,
 ) -> None:
@@ -576,6 +591,7 @@ def test_cli_reports_partial_evidence_for_an_incomplete_matching_section(
     assert "only partial procedure evidence was available" in response["failure"]["message"]
 
 
+@pytest.mark.slow
 def test_cli_reports_partial_evidence_for_a_single_distinctive_task_word(
     tmp_path: Path,
 ) -> None:
@@ -613,6 +629,7 @@ def test_cli_reports_partial_evidence_for_a_single_distinctive_task_word(
     assert "only partial procedure evidence was available" in response["failure"]["message"]
 
 
+@pytest.mark.slow
 def test_cli_matches_a_request_for_steps_and_attached_notices(
     tmp_path: Path,
 ) -> None:
@@ -651,6 +668,7 @@ def test_cli_matches_a_request_for_steps_and_attached_notices(
     assert response["procedure"]["title"] == "Hose Sizing and Remote Installation"
 
 
+@pytest.mark.slow
 def test_cli_preserves_wrapped_step_text_around_a_split_number_marker(
     tmp_path: Path,
 ) -> None:
@@ -692,6 +710,7 @@ def test_cli_preserves_wrapped_step_text_around_a_split_number_marker(
     ]
 
 
+@pytest.mark.slow
 def test_cli_does_not_substitute_structured_evidence_for_a_procedure(
     tmp_path: Path,
 ) -> None:
@@ -763,6 +782,7 @@ def test_cli_does_not_substitute_structured_evidence_for_a_procedure(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_inspects_the_retrieval_evidence_used_for_a_procedure(
     tmp_path: Path,
 ) -> None:
@@ -805,6 +825,7 @@ def test_cli_inspects_the_retrieval_evidence_used_for_a_procedure(
     assert [step["number"] for step in match["steps"]] == [1, 2, 3]
 
 
+@pytest.mark.slow
 def test_cli_refuses_a_procedure_without_a_source_defined_end(tmp_path: Path) -> None:
     lines = [
         "17 Trail Post spring replacement",
@@ -837,6 +858,7 @@ def test_cli_refuses_a_procedure_without_a_source_defined_end(tmp_path: Path) ->
     assert response["claims"] == []
 
 
+@pytest.mark.slow
 def test_cli_refuses_an_adjacent_model_without_reusing_a_procedure(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_procedure_fixture(tmp_path, complete_procedure_lines())
@@ -864,6 +886,7 @@ def test_cli_refuses_an_adjacent_model_without_reusing_a_procedure(tmp_path: Pat
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_rejects_an_end_marker_that_precedes_the_procedure_steps(
     tmp_path: Path,
 ) -> None:
@@ -898,6 +921,7 @@ def test_cli_rejects_an_end_marker_that_precedes_the_procedure_steps(
     assert response["procedure"] is None
 
 
+@pytest.mark.slow
 def test_cli_routes_an_imperative_maintenance_task_to_a_procedure(
     tmp_path: Path,
 ) -> None:
@@ -926,6 +950,7 @@ def test_cli_routes_an_imperative_maintenance_task_to_a_procedure(
     assert response["procedure"]["title"] == "Trail Post spring replacement"
 
 
+@pytest.mark.slow
 def test_cli_attaches_a_warning_before_the_first_step(tmp_path: Path) -> None:
     lines = [
         "17 Trail Post spring replacement",
@@ -965,6 +990,7 @@ def test_cli_attaches_a_warning_before_the_first_step(tmp_path: Path) -> None:
     ]
 
 
+@pytest.mark.slow
 def test_cli_keeps_multiple_procedures_and_leading_warnings_separate(
     tmp_path: Path,
 ) -> None:
@@ -1034,6 +1060,7 @@ def test_cli_keeps_multiple_procedures_and_leading_warnings_separate(
     assert all(step["warnings"] == [] for step in bearing["procedure"]["steps"])
 
 
+@pytest.mark.slow
 def test_cli_keeps_repeated_section_titles_as_separate_evidence(tmp_path: Path) -> None:
     lines = [
         "17 Trail Post service procedures",
@@ -1074,6 +1101,7 @@ def test_cli_keeps_repeated_section_titles_as_separate_evidence(tmp_path: Path) 
     ]
 
 
+@pytest.mark.slow
 def test_cli_asks_for_the_task_when_two_procedures_share_an_identity(
     tmp_path: Path,
 ) -> None:
@@ -1118,6 +1146,7 @@ def test_cli_asks_for_the_task_when_two_procedures_share_an_identity(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_asks_for_a_task_when_the_procedure_request_has_no_subject(
     tmp_path: Path,
 ) -> None:
@@ -1149,6 +1178,7 @@ def test_cli_asks_for_a_task_when_the_procedure_request_has_no_subject(
     assert response["procedure"] is None
 
 
+@pytest.mark.slow
 def test_cli_asks_for_a_task_for_a_generic_repair_request(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_procedure_fixture(tmp_path, complete_procedure_lines())

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import download_and_ingest, run_cli, write_fixture_pdf
 from cross_layout_corpus import ingest_corpus, materialize_corpus, write_positioned_pdf
 
@@ -54,6 +55,7 @@ def prepare_action_fixture(
     )
 
 
+@pytest.mark.slow
 def test_cli_matches_a_procedure_through_a_reviewed_action_alias(tmp_path: Path) -> None:
     lines = [
         "17 Fitting and aligning the rear brake hose",
@@ -97,6 +99,7 @@ def test_cli_matches_a_procedure_through_a_reviewed_action_alias(tmp_path: Path)
     }
 
 
+@pytest.mark.slow
 def test_cli_does_not_use_an_action_alias_across_manufacturers(tmp_path: Path) -> None:
     lines = [
         "17 Fitting the rear brake hose",
@@ -135,6 +138,7 @@ def test_cli_does_not_use_an_action_alias_across_manufacturers(tmp_path: Path) -
     assert {citation["manufacturer"] for citation in response["citations"]} == {"MAGURA"}
 
 
+@pytest.mark.slow
 def test_cli_does_not_use_an_action_alias_across_revisions(tmp_path: Path) -> None:
     lines = [
         "17 Fitting the rear brake hose",
@@ -176,6 +180,7 @@ def test_cli_does_not_use_an_action_alias_across_revisions(tmp_path: Path) -> No
     assert {citation["document_id"] for citation in response["citations"]} == {"revision-c-manual"}
 
 
+@pytest.mark.slow
 def test_cli_action_aliases_preserve_component_side_and_model_identity(
     tmp_path: Path,
 ) -> None:
@@ -216,6 +221,7 @@ def test_cli_action_aliases_preserve_component_side_and_model_identity(
         assert response["procedure"] is None
 
 
+@pytest.mark.slow
 def test_cli_normalizes_reviewed_action_relationships(tmp_path: Path) -> None:
     documents = [
         (
@@ -287,6 +293,7 @@ def test_cli_normalizes_reviewed_action_relationships(tmp_path: Path) -> None:
         assert response["procedure"]["match"]["heading_action"] == heading_action
 
 
+@pytest.mark.slow
 def test_cli_records_a_literal_title_match(tmp_path: Path) -> None:
     lines = [
         "17 Fitting the rear brake hose",

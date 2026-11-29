@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import download_and_ingest, run_cli, write_fixture_pdf
 
 
@@ -266,6 +267,7 @@ def write_coverage_fixture(tmp_path: Path) -> Path:
     return coverage_set_path
 
 
+@pytest.mark.slow
 def test_cli_reports_verified_coverage_for_every_frozen_document(
     tmp_path: Path,
 ) -> None:
@@ -306,6 +308,7 @@ def test_cli_reports_verified_coverage_for_every_frozen_document(
     )
 
 
+@pytest.mark.slow
 def test_cli_fails_when_a_frozen_document_has_no_accepted_coverage_case(
     tmp_path: Path,
 ) -> None:
@@ -342,6 +345,7 @@ def test_cli_fails_when_a_frozen_document_has_no_accepted_coverage_case(
     assert report["issues"] == ["source test-source-6 has no accepted CLI coverage case"]
 
 
+@pytest.mark.slow
 def test_cli_rejects_generated_evidence_from_a_different_source_pack(
     tmp_path: Path,
 ) -> None:

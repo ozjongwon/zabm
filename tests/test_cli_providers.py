@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import cast
 
+import pytest
 from conftest import download_and_ingest_specification_only as download_and_ingest
 from conftest import prepare_source_fixture, provider_server
 from test_cli_evaluation import (
@@ -63,6 +64,7 @@ def unused_local_provider_url() -> str:
     return f"http://127.0.0.1:{port}/v1"
 
 
+@pytest.mark.slow
 def test_cli_selects_environment_configured_remote_provider_without_leaking_secret(
     tmp_path: Path,
 ) -> None:
@@ -103,6 +105,7 @@ def test_cli_selects_environment_configured_remote_provider_without_leaking_secr
     assert api_key not in result.stderr
 
 
+@pytest.mark.slow
 def test_cli_reports_remote_provider_unavailability_without_a_substantive_answer(
     tmp_path: Path,
 ) -> None:
@@ -156,6 +159,7 @@ def test_evaluation_reports_remote_provider_unavailability_as_an_operational_fai
     assert "zabm evaluation: provider request failed:" in result.stderr
 
 
+@pytest.mark.slow
 def test_cli_fails_closed_on_a_malformed_remote_provider_response(
     tmp_path: Path,
 ) -> None:
@@ -189,6 +193,7 @@ def test_cli_fails_closed_on_a_malformed_remote_provider_response(
     assert "zabm ask: provider returned an invalid chat completion" in result.stderr
 
 
+@pytest.mark.slow
 def test_cli_uses_the_deepseek_provider_profile(tmp_path: Path) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     download_and_ingest(manifest_path, evidence_path, data_dir)
@@ -367,6 +372,7 @@ def test_provider_smoke_rejects_an_embedding_count_mismatch() -> None:
     assert "provider returned 2 embeddings for 1 input" in result.stderr
 
 
+@pytest.mark.slow
 def test_cli_uses_the_openai_provider_profile(tmp_path: Path) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     download_and_ingest(manifest_path, evidence_path, data_dir)

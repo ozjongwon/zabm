@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import (
     provider_server,
     run_cli,
@@ -261,6 +262,7 @@ def update_compatibility_rule(
     evidence_path.write_text(json.dumps(payload), encoding="utf-8")
 
 
+@pytest.mark.slow
 def test_cli_returns_compatible_for_an_explicit_manufacturer_rule(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_compatibility_fixture(tmp_path)
@@ -322,6 +324,7 @@ def test_cli_returns_compatible_for_an_explicit_manufacturer_rule(tmp_path: Path
     ]
 
 
+@pytest.mark.slow
 def test_cli_returns_not_compatible_for_an_explicit_equal_diameter_requirement(
     tmp_path: Path,
 ) -> None:
@@ -354,6 +357,7 @@ def test_cli_returns_not_compatible_for_an_explicit_equal_diameter_requirement(
     assert response["claims"][0]["claim_id"] == "test-trail-post-mismatched-seat-tube"
 
 
+@pytest.mark.slow
 def test_cli_uses_the_local_provider_for_compatibility_phrasing(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_compatibility_fixture(tmp_path)
@@ -402,6 +406,7 @@ def test_cli_uses_the_local_provider_for_compatibility_phrasing(tmp_path: Path) 
     assert len(requests) == 2
 
 
+@pytest.mark.slow
 def test_cli_returns_not_compatible_for_an_explicit_manufacturer_prohibition(
     tmp_path: Path,
 ) -> None:
@@ -444,6 +449,7 @@ def test_cli_returns_not_compatible_for_an_explicit_manufacturer_prohibition(
     assert response["citations"][0]["printed_page"] == 17
 
 
+@pytest.mark.slow
 def test_cli_routes_use_with_questions_to_compatibility(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_compatibility_fixture(tmp_path)
@@ -470,6 +476,7 @@ def test_cli_routes_use_with_questions_to_compatibility(tmp_path: Path) -> None:
     assert response["compatibility"]["outcome"] == "compatible"
 
 
+@pytest.mark.slow
 def test_cli_matches_a_compatibility_question_with_a_passive_verb(
     tmp_path: Path,
 ) -> None:
@@ -497,6 +504,7 @@ def test_cli_matches_a_compatibility_question_with_a_passive_verb(
     assert response["compatibility"]["outcome"] == "compatible"
 
 
+@pytest.mark.slow
 def test_cli_routes_a_compatibility_paraphrase_by_meaning(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_compatibility_fixture(tmp_path)
@@ -560,6 +568,7 @@ def test_cli_routes_a_compatibility_paraphrase_by_meaning(tmp_path: Path) -> Non
     assert len(requests) == 2
 
 
+@pytest.mark.slow
 def test_cli_returns_cited_unknown_when_evidence_leaves_the_pair_unresolved(
     tmp_path: Path,
 ) -> None:
@@ -598,6 +607,7 @@ def test_cli_returns_cited_unknown_when_evidence_leaves_the_pair_unresolved(
     assert response["citations"][0]["physical_page"] == 1
 
 
+@pytest.mark.slow
 def test_cli_does_not_infer_compatibility_from_matching_dimensions(
     tmp_path: Path,
 ) -> None:
@@ -634,6 +644,7 @@ def test_cli_does_not_infer_compatibility_from_matching_dimensions(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_refuses_a_false_premise_connector_without_a_nearby_substitute(
     tmp_path: Path,
 ) -> None:
@@ -665,6 +676,7 @@ def test_cli_refuses_a_false_premise_connector_without_a_nearby_substitute(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_asks_for_the_component_when_a_compatibility_alias_is_ambiguous(
     tmp_path: Path,
 ) -> None:
@@ -707,6 +719,7 @@ def test_cli_asks_for_the_component_when_a_compatibility_alias_is_ambiguous(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_asks_for_the_missing_component_of_a_compatibility_pair(
     tmp_path: Path,
 ) -> None:
@@ -739,6 +752,7 @@ def test_cli_asks_for_the_missing_component_of_a_compatibility_pair(
     assert response["claims"] == []
 
 
+@pytest.mark.slow
 def test_cli_asks_for_an_abbreviated_component_instead_of_not_found(
     tmp_path: Path,
 ) -> None:
@@ -766,6 +780,7 @@ def test_cli_asks_for_an_abbreviated_component_instead_of_not_found(
     assert response["clarification"]["missing_information"] == ["component"]
 
 
+@pytest.mark.slow
 def test_cli_asks_for_a_component_when_the_compatibility_request_has_no_subject(
     tmp_path: Path,
 ) -> None:
@@ -797,6 +812,7 @@ def test_cli_asks_for_a_component_when_the_compatibility_request_has_no_subject(
     assert response["compatibility"] is None
 
 
+@pytest.mark.slow
 def test_cli_rejects_dimension_only_evidence_labelled_as_compatible(
     tmp_path: Path,
 ) -> None:
@@ -831,6 +847,7 @@ def test_cli_rejects_dimension_only_evidence_labelled_as_compatible(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_rejects_an_unverified_compatibility_rule(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_compatibility_fixture(tmp_path)
@@ -869,6 +886,7 @@ def test_cli_rejects_an_unverified_compatibility_rule(tmp_path: Path) -> None:
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_rejects_a_compatibility_rule_with_an_invalid_citation(
     tmp_path: Path,
 ) -> None:

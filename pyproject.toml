@@ -32,8 +32,11 @@ eval = []
 where = ["src"]
 
 [tool.pytest.ini_options]
-addopts = "-ra -n auto"
+addopts = "-ra -n auto --durations=0"
 testpaths = ["tests"]
+
+[tool.pytest.ini_options.markers]
+slow = "Mark a test as slow (subprocess-based download/ingest); CI can deselect with -m 'not slow'"
 
 [tool.ruff]
 line-length = 100

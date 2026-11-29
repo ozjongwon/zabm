@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import (
     complete_procedure_lines,
     download_and_ingest,
@@ -74,6 +75,7 @@ end
     path.write_bytes(document)
 
 
+@pytest.mark.slow
 def test_catalog_binds_steps_and_warnings_to_exact_source_spans(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_procedure_fixture(tmp_path, complete_procedure_lines())
@@ -117,6 +119,7 @@ def test_catalog_binds_steps_and_warnings_to_exact_source_spans(tmp_path: Path) 
             assert span["normalized_text"] == source_span["text"]
 
 
+@pytest.mark.slow
 def test_span_provenance_is_available_on_request_but_not_in_answers(tmp_path: Path) -> None:
     manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
         prepare_procedure_fixture(tmp_path, complete_procedure_lines())
@@ -158,6 +161,7 @@ def test_span_provenance_is_available_on_request_but_not_in_answers(tmp_path: Pa
     assert evidence["matches"][0]["steps"][0]["warnings"][0]["evidence"]["span_ids"]
 
 
+@pytest.mark.slow
 def test_broken_word_evidence_preserves_raw_lines_and_normalizes_the_join(
     tmp_path: Path,
 ) -> None:
@@ -189,6 +193,7 @@ def test_broken_word_evidence_preserves_raw_lines_and_normalizes_the_join(
     assert evidence["normalized_text"] == "1 Remove the hydraulic hose."
 
 
+@pytest.mark.slow
 def test_ligature_evidence_preserves_the_source_and_normalizes_for_comparison(
     tmp_path: Path,
 ) -> None:
@@ -222,6 +227,7 @@ def test_ligature_evidence_preserves_the_source_and_normalizes_for_comparison(
     assert evidence["normalized_text"] == "1 Inspect the Office latch."
 
 
+@pytest.mark.slow
 def test_catalog_rejects_a_step_when_its_stored_excerpt_does_not_resolve(
     tmp_path: Path,
 ) -> None:
@@ -271,6 +277,7 @@ def test_catalog_rejects_a_step_when_its_stored_excerpt_does_not_resolve(
     assert answer["procedure"] is None
 
 
+@pytest.mark.slow
 def test_catalog_rejects_a_step_when_its_document_locator_does_not_resolve(
     tmp_path: Path,
 ) -> None:
@@ -305,6 +312,7 @@ def test_catalog_rejects_a_step_when_its_document_locator_does_not_resolve(
     assert [step["number"] for step in match["steps"]] == [1, 3]
 
 
+@pytest.mark.slow
 def test_catalog_rejects_a_step_when_print_and_physical_locators_disagree(
     tmp_path: Path,
 ) -> None:

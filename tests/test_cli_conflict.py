@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
 from test_cli_compatibility import download_and_ingest, run_cli, write_fixture_pdf
 
 
@@ -220,6 +221,7 @@ def prepare_conflict_fixture(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     )
 
 
+@pytest.mark.slow
 def test_cli_reports_unresolved_specification_conflict_with_every_source(
     tmp_path: Path,
 ) -> None:
@@ -307,6 +309,7 @@ def test_cli_reports_unresolved_specification_conflict_with_every_source(
     assert "Traceback" not in plain_result.stderr
 
 
+@pytest.mark.slow
 def test_cli_uses_cited_supersession_and_keeps_rejected_evidence_visible(
     tmp_path: Path,
 ) -> None:
@@ -395,6 +398,7 @@ def test_cli_uses_cited_supersession_and_keeps_rejected_evidence_visible(
     assert "Traceback" not in plain_result.stderr
 
 
+@pytest.mark.slow
 def test_cli_does_not_use_precedence_with_an_invalid_citation(tmp_path: Path) -> None:
     manifest_path, evidence_path, compatibility_path, data_dir = prepare_conflict_fixture(tmp_path)
     payload = json.loads(evidence_path.read_text(encoding="utf-8"))
@@ -429,6 +433,7 @@ def test_cli_does_not_use_precedence_with_an_invalid_citation(tmp_path: Path) ->
     assert response["claims"] == []
 
 
+@pytest.mark.slow
 def test_cli_does_not_use_precedence_without_an_explicit_source_statement(
     tmp_path: Path,
 ) -> None:
@@ -465,6 +470,7 @@ def test_cli_does_not_use_precedence_without_an_explicit_source_statement(
     assert response["claims"] == []
 
 
+@pytest.mark.slow
 def test_cli_does_not_treat_a_model_year_as_revision_precedence(tmp_path: Path) -> None:
     manifest_path, evidence_path, compatibility_path, data_dir = prepare_conflict_fixture(tmp_path)
     payload = json.loads(evidence_path.read_text(encoding="utf-8"))
@@ -499,6 +505,7 @@ def test_cli_does_not_treat_a_model_year_as_revision_precedence(tmp_path: Path) 
     assert response["claims"] == []
 
 
+@pytest.mark.slow
 def test_cli_does_not_use_matching_dimensions_to_resolve_compatibility_conflict(
     tmp_path: Path,
 ) -> None:
@@ -530,6 +537,7 @@ def test_cli_does_not_use_matching_dimensions_to_resolve_compatibility_conflict(
     ]
 
 
+@pytest.mark.slow
 def test_cli_applies_cited_compatibility_precedence_without_hiding_rejected_rule(
     tmp_path: Path,
 ) -> None:

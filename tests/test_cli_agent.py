@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import (
     complete_procedure_lines,
     korean_review,
@@ -57,6 +58,7 @@ def test_cli_renders_an_out_of_scope_refusal_without_a_traceback(
     assert "Traceback" not in result.stderr
 
 
+@pytest.mark.slow
 def test_cli_returns_the_english_answer_when_korean_output_is_disabled(
     tmp_path: Path,
 ) -> None:
@@ -88,6 +90,7 @@ def test_cli_returns_the_english_answer_when_korean_output_is_disabled(
     assert not any("\uac00" <= character <= "\ud7a3" for character in result.stdout)
 
 
+@pytest.mark.slow
 def test_cli_returns_reviewed_korean_prose_with_preserved_canonical_facts(
     tmp_path: Path,
 ) -> None:
@@ -212,6 +215,7 @@ def test_cli_returns_reviewed_korean_prose_with_preserved_canonical_facts(
     assert "Test Manufacturer Trail Post remote clamp bolt torque is" not in text_result.stdout
 
 
+@pytest.mark.slow
 def test_cli_keeps_korean_output_disabled_until_the_review_is_approved(
     tmp_path: Path,
 ) -> None:
@@ -244,6 +248,7 @@ def test_cli_keeps_korean_output_disabled_until_the_review_is_approved(
     assert response["claims"][0]["text"].startswith("Test Manufacturer Trail Post")
 
 
+@pytest.mark.slow
 def test_cli_explicit_english_language_overrides_korean_question_detection(
     tmp_path: Path,
 ) -> None:
@@ -338,6 +343,7 @@ def test_cli_reports_korean_review_coverage_outside_the_v1_acceptance_gate(
     assert report["case_count"] == 5
 
 
+@pytest.mark.slow
 def test_cli_rejects_korean_prose_that_changes_a_canonical_value(
     tmp_path: Path,
 ) -> None:
@@ -718,6 +724,7 @@ def test_cli_declines_a_model_misclassified_out_of_scope_purchase_request(
     assert len(requests) == 1
 
 
+@pytest.mark.slow
 def test_cli_routes_a_non_english_request_through_a_semantic_route(
     tmp_path: Path,
 ) -> None:
@@ -789,6 +796,7 @@ def test_cli_routes_a_non_english_request_through_a_semantic_route(
     )
 
 
+@pytest.mark.slow
 def test_cli_falls_back_to_prototype_routing_when_a_model_route_finds_no_evidence(
     tmp_path: Path,
 ) -> None:
@@ -918,6 +926,7 @@ def test_cli_falls_back_to_prototype_when_a_model_marks_a_procedure_ambiguous(
     assert len(requests) == 2
 
 
+@pytest.mark.slow
 def test_cli_reports_the_model_response_when_claim_phrasing_is_invalid(
     tmp_path: Path,
 ) -> None:
@@ -976,6 +985,7 @@ def test_cli_reports_the_model_response_when_claim_phrasing_is_invalid(
     )
 
 
+@pytest.mark.slow
 def test_cli_accepts_a_claim_split_across_multiple_generated_sentences(
     tmp_path: Path,
 ) -> None:

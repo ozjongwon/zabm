@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import (
     download_and_ingest_specification_only,
     prepare_source_fixture,
@@ -33,6 +34,7 @@ def update_specification(
     evidence_path.write_text(json.dumps(payload), encoding="utf-8")
 
 
+@pytest.mark.slow
 def test_cli_returns_a_verified_specification_with_complete_provenance(
     tmp_path: Path,
 ) -> None:
@@ -86,6 +88,7 @@ def test_cli_returns_a_verified_specification_with_complete_provenance(
     ]
 
 
+@pytest.mark.slow
 def test_cli_matches_a_specification_qualified_by_its_service_condition(
     tmp_path: Path,
 ) -> None:
@@ -123,6 +126,7 @@ def test_cli_matches_a_specification_qualified_by_its_service_condition(
     ]
 
 
+@pytest.mark.slow
 def test_cli_matches_a_singular_question_to_a_plural_component(
     tmp_path: Path,
 ) -> None:
@@ -150,6 +154,7 @@ def test_cli_matches_a_singular_question_to_a_plural_component(
     assert response["specification"]["component"] == "remote clamp bolts"
 
 
+@pytest.mark.slow
 def test_cli_matches_a_tightening_range_paraphrase_to_torque(
     tmp_path: Path,
 ) -> None:
@@ -170,6 +175,7 @@ def test_cli_matches_a_tightening_range_paraphrase_to_torque(
     assert response["specification"]["attribute"] == "torque"
 
 
+@pytest.mark.slow
 def test_cli_matches_a_fastener_synonym_without_a_mounting_modifier(
     tmp_path: Path,
 ) -> None:
@@ -197,6 +203,7 @@ def test_cli_matches_a_fastener_synonym_without_a_mounting_modifier(
     assert response["specification"]["component"] == "brake caliper mounting bolts"
 
 
+@pytest.mark.slow
 def test_cli_ignores_request_framing_around_a_verified_specification(
     tmp_path: Path,
 ) -> None:
@@ -218,6 +225,7 @@ def test_cli_ignores_request_framing_around_a_verified_specification(
     assert response["claims"][0]["claim_id"] == "test-clamp-torque"
 
 
+@pytest.mark.slow
 def test_cli_matches_a_request_for_a_specification_without_naming_the_attribute(
     tmp_path: Path,
 ) -> None:
@@ -238,6 +246,7 @@ def test_cli_matches_a_request_for_a_specification_without_naming_the_attribute(
     assert response["specification"]["attribute"] == "torque"
 
 
+@pytest.mark.slow
 def test_cli_matches_a_component_with_one_descriptive_token_omitted(
     tmp_path: Path,
 ) -> None:
@@ -265,6 +274,7 @@ def test_cli_matches_a_component_with_one_descriptive_token_omitted(
     assert response["specification"]["component"] == "saddle clamp bolt"
 
 
+@pytest.mark.slow
 def test_cli_matches_a_specification_identified_by_an_item_number(
     tmp_path: Path,
 ) -> None:
@@ -292,6 +302,7 @@ def test_cli_matches_a_specification_identified_by_an_item_number(
     assert response["specification"]["component"] == "brake caliper mounting bolts"
 
 
+@pytest.mark.slow
 def test_cli_routes_a_hose_tightening_value_as_a_specification(
     tmp_path: Path,
 ) -> None:
@@ -312,6 +323,7 @@ def test_cli_routes_a_hose_tightening_value_as_a_specification(
     assert response["routing"]["intent"] == "specification"
 
 
+@pytest.mark.slow
 def test_cli_uses_and_records_a_configured_openai_compatible_provider(
     tmp_path: Path,
 ) -> None:
@@ -364,6 +376,7 @@ def test_cli_uses_and_records_a_configured_openai_compatible_provider(
     assert requests[0]["body"]["temperature"] == 0
 
 
+@pytest.mark.slow
 def test_cli_rejects_generated_prose_without_a_validated_claim(
     tmp_path: Path,
 ) -> None:
@@ -412,6 +425,7 @@ def test_cli_rejects_generated_prose_without_a_validated_claim(
     assert response["provider"]["model"] == "local-open-weight-model"
 
 
+@pytest.mark.slow
 def test_cli_rejects_a_generated_number_absent_from_the_validated_claim(
     tmp_path: Path,
 ) -> None:
@@ -454,6 +468,7 @@ def test_cli_rejects_a_generated_number_absent_from_the_validated_claim(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_rejects_extra_advice_attached_to_a_validated_claim_id(
     tmp_path: Path,
 ) -> None:
@@ -499,6 +514,7 @@ def test_cli_rejects_extra_advice_attached_to_a_validated_claim_id(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_generated_output_cannot_set_response_status_or_citations(
     tmp_path: Path,
 ) -> None:
@@ -542,6 +558,7 @@ def test_generated_output_cannot_set_response_status_or_citations(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_asks_for_the_missing_detail_when_an_alias_is_ambiguous(
     tmp_path: Path,
 ) -> None:
@@ -580,6 +597,7 @@ def test_cli_asks_for_the_missing_detail_when_an_alias_is_ambiguous(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_resolves_a_reordered_part_number_alias(tmp_path: Path) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     update_specification(
@@ -605,6 +623,7 @@ def test_cli_resolves_a_reordered_part_number_alias(tmp_path: Path) -> None:
     assert response["claims"][0]["claim_id"] == "test-clamp-torque"
 
 
+@pytest.mark.slow
 def test_cli_asks_for_a_missing_component_instead_of_treating_it_as_not_found(
     tmp_path: Path,
 ) -> None:
@@ -630,6 +649,7 @@ def test_cli_asks_for_a_missing_component_instead_of_treating_it_as_not_found(
     assert response["claims"] == []
 
 
+@pytest.mark.slow
 def test_cli_renders_a_clarification_request_without_a_traceback(
     tmp_path: Path,
 ) -> None:
@@ -647,6 +667,7 @@ def test_cli_renders_a_clarification_request_without_a_traceback(
     assert result.stdout == "clarification_required: Please identify the exact component.\n"
 
 
+@pytest.mark.slow
 def test_cli_refuses_an_adjacent_model_without_substituting_a_specification(
     tmp_path: Path,
 ) -> None:
@@ -671,6 +692,7 @@ def test_cli_refuses_an_adjacent_model_without_substituting_a_specification(
     assert "Trail Post" not in response["failure"]["message"]
 
 
+@pytest.mark.slow
 def test_cli_returns_not_found_for_a_specification_outside_the_source_pack(
     tmp_path: Path,
 ) -> None:
@@ -694,6 +716,7 @@ def test_cli_returns_not_found_for_a_specification_outside_the_source_pack(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_rejects_a_specification_value_not_in_its_evidence_excerpt(
     tmp_path: Path,
 ) -> None:
@@ -721,6 +744,7 @@ def test_cli_rejects_a_specification_value_not_in_its_evidence_excerpt(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_rejects_a_numeric_field_not_in_its_evidence_excerpt(
     tmp_path: Path,
 ) -> None:
@@ -743,6 +767,7 @@ def test_cli_rejects_a_numeric_field_not_in_its_evidence_excerpt(
     assert response["specification"] is None
 
 
+@pytest.mark.slow
 def test_cli_rejects_a_specification_with_an_invalid_citation(
     tmp_path: Path,
 ) -> None:
@@ -766,6 +791,7 @@ def test_cli_rejects_a_specification_with_an_invalid_citation(
     assert response["citations"] == []
 
 
+@pytest.mark.slow
 def test_cli_rejects_a_specification_without_a_unit(tmp_path: Path) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     update_specification(evidence_path, value={"unit": ""})
@@ -786,6 +812,7 @@ def test_cli_rejects_a_specification_without_a_unit(tmp_path: Path) -> None:
     assert response["specification"] is None
 
 
+@pytest.mark.slow
 def test_cli_rejects_a_unit_that_does_not_match_the_evidence_excerpt(
     tmp_path: Path,
 ) -> None:
@@ -808,6 +835,7 @@ def test_cli_rejects_a_unit_that_does_not_match_the_evidence_excerpt(
     assert response["specification"] is None
 
 
+@pytest.mark.slow
 def test_cli_rejects_a_specification_without_required_conditions(tmp_path: Path) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     update_specification(evidence_path, specification_updates={"conditions": []})
@@ -828,6 +856,7 @@ def test_cli_rejects_a_specification_without_required_conditions(tmp_path: Path)
     assert response["specification"] is None
 
 
+@pytest.mark.slow
 def test_cli_does_not_answer_from_an_unverified_extraction(tmp_path: Path) -> None:
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     update_specification(
