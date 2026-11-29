@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from conftest import pdf_escape, run_cli
+from conftest import run_cli
+
+from tests.fixtures import pdf_escape
 
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "cross-layout-v1"
 

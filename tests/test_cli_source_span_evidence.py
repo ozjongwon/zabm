@@ -7,10 +7,11 @@ from typing import Any
 from conftest import (
     complete_procedure_lines,
     download_and_ingest,
-    pdf_escape,
     prepare_procedure_fixture,
     run_cli,
 )
+
+from tests.fixtures import pdf_escape
 
 LIGATURE = "\ufb03"
 

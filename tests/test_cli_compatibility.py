@@ -6,7 +6,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from conftest import provider_server, run_cli, write_fixture_pdf
+from conftest import (
+    provider_server,
+    run_cli,
+)
+
+from tests.fixtures import write_fixture_pdf
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

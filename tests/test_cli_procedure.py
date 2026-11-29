@@ -10,6 +10,8 @@ from conftest import (
     prepare_procedure_fixture,
     provider_server,
     run_cli,
+)
+from fixtures import (
     write_continued_split_step_fixture_pdf,
     write_split_step_fixture_pdf,
     write_wrapped_step_fixture_pdf,
