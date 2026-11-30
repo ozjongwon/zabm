@@ -147,6 +147,16 @@ def test_dependencies_install_from_the_locked_uv_environment() -> None:
     assert all("--locked" in command for command in install_steps)
 
 
+def test_workflow_downloads_the_source_pack_before_the_test_gate() -> None:
+    """Locator validation in the evaluation-set tests needs the real source PDFs."""
+    verify_steps = job_steps(load_workflow(), "verify")
+    names = step_names(verify_steps)
+    assert "download" in names, names
+    assert names.index("download") < names.index("test"), names
+    download_step = verify_steps[names.index("download")]
+    assert "make download" in str(download_step.get("run", ""))
+
+
 def test_workflow_runs_the_health_lint_typecheck_and_test_gates() -> None:
     gates = gate_steps(load_workflow())
     assert gates == list(EXPECTED_GATES), gates
