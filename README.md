@@ -115,6 +115,15 @@ workflow is validated by `tests/test_ci_workflow.py`, so structural drift (an
 unpinned action, a skipped gate, an unlocked install, a removed badge) fails
 pytest locally before it reaches GitHub Actions.
 
+To maintain the pipeline: bump the uv version in `scripts/install-dev.sh`
+(`UV_VERSION`), the Python version in `.python-version`, and the matching
+`version:` and `python-version:` inputs of the `astral-sh/setup-uv` step in
+`.github/workflows/ci.yml` together, then update `uv.lock` with `uv lock` and
+commit it. The tests in `tests/test_ci_workflow.py` fail when these versions
+drift apart. Bump third-party action refs to existing tags; the pin test
+accepts either a full tag (`astral-sh/setup-uv@v10.4.0`) or a floating major
+(`actions/checkout@v7`) as long as it resolves.
+
 ## Local web chat
 
 Start the minimal local web chat against the generated evidence directory:

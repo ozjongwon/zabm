@@ -59,6 +59,20 @@ def steps_of(job: object, label: str) -> list[dict[str, Any]]:
     return typed_steps
 
 
+def jobs_of(workflow: dict[str, Any]) -> dict[str, Any]:
+    jobs = workflow.get("jobs")
+    if not isinstance(jobs, dict) or not jobs:
+        pytest.fail("workflow must define jobs")
+    return cast(dict[str, Any], jobs)
+
+
+def setup_uv_step(workflow: dict[str, Any]) -> dict[str, Any]:
+    for step in job_steps(workflow, "verify"):
+        if "astral-sh/setup-uv" in str(step.get("uses", "")):
+            return step
+    pytest.fail("verify job must run astral-sh/setup-uv")
+
+
 def job_steps(workflow: dict[str, Any], job_key: str) -> list[dict[str, Any]]:
     jobs = workflow.get("jobs")
     if not isinstance(jobs, dict) or job_key not in jobs:
@@ -89,20 +103,17 @@ def test_workflow_runs_on_push_and_pull_request() -> None:
 
 
 def test_workflow_pins_a_recent_linux_runner() -> None:
-    jobs = load_workflow().get("jobs")
-    assert isinstance(jobs, dict) and jobs
-    typed_jobs = cast(dict[str, Any], jobs)
-    runners = [cast(dict[str, Any], job).get("runs-on") for job in typed_jobs.values()]
+    jobs = jobs_of(load_workflow())
+    runners = [cast(dict[str, Any], job).get("runs-on") for job in jobs.values()]
     assert runners
     for runner in runners:
         assert isinstance(runner, str) and "ubuntu-24.04" in runner, runner
 
 
 def test_third_party_actions_are_pinned_to_major_versions() -> None:
-    jobs = load_workflow().get("jobs")
-    assert isinstance(jobs, dict) and jobs
+    jobs = jobs_of(load_workflow())
     pinned: list[str] = []
-    for job in cast(dict[str, Any], jobs).values():
+    for job in jobs.values():
         for step in steps_of(job, "workflow"):
             uses = step.get("uses")
             if uses is not None:
@@ -112,26 +123,18 @@ def test_third_party_actions_are_pinned_to_major_versions() -> None:
         assert action.count("@") == 1, action
         ref = action.split("@", 1)[1]
         assert ref.startswith("v"), action
-        assert ref[1:2].isdigit(), f"major-version pin required: {action}"
+        assert ref[1:2].isdigit(), f"version pin required: {action}"
 
 
 def test_setup_uv_matches_the_pinned_installer_version() -> None:
-    for step in job_steps(load_workflow(), "verify"):
-        if "astral-sh/setup-uv" in str(step.get("uses", "")):
-            with_block = cast(dict[str, Any], step.get("with") or {})
-            assert with_block.get("version") == pinned_uv_version()
-            return
-    pytest.fail("verify job must run astral-sh/setup-uv")
+    with_block = cast(dict[str, Any], setup_uv_step(load_workflow()).get("with") or {})
+    assert with_block.get("version") == pinned_uv_version()
 
 
 def test_setup_uv_pins_the_managed_python_version() -> None:
     python_version = (REPO_ROOT / ".python-version").read_text(encoding="utf-8").strip()
-    for step in job_steps(load_workflow(), "verify"):
-        if "astral-sh/setup-uv" in str(step.get("uses", "")):
-            with_block = cast(dict[str, Any], step.get("with") or {})
-            assert with_block.get("python-version") == python_version
-            return
-    pytest.fail("verify job must run astral-sh/setup-uv")
+    with_block = cast(dict[str, Any], setup_uv_step(load_workflow()).get("with") or {})
+    assert with_block.get("python-version") == python_version
 
 
 def test_dependencies_install_from_the_locked_uv_environment() -> None:
