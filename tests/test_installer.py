@@ -68,7 +68,10 @@ def test_installer_dry_run_reports_a_supported_platform_without_secrets(
     assert "Ubuntu 24.04 LTS" in result.stdout
     assert "uv 0.8.22" in result.stdout
     assert "Python 3.13.5" in result.stdout
-    assert "runtime, development, test, and evaluation" in result.stdout
+    assert (
+        "dependencies: runtime, development, test, and evaluation groups from uv.lock"
+        in result.stdout
+    )
     assert "sk-test-do-not-print" not in result.stdout + result.stderr
 
 

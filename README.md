@@ -15,8 +15,9 @@ Maintainers changing the code should also read the
 ## Supported development machines
 
 The bootstrap supports Debian 13 and Ubuntu 24.04 on x86_64. It installs the
-system build prerequisites, uv 0.8.22, managed Python 3.13.5, and hash-locked
-Python packages into `.venv`.
+system build prerequisites, uv 0.8.22, managed Python 3.13.5, and the locked
+Python environment from `uv.lock` (the same resolution source and `uv sync
+--locked --all-groups` command that CI uses) into `.venv`.
 
 Run the development installer from the repository root:
 
@@ -25,7 +26,7 @@ Run the development installer from the repository root:
 ```
 
 The installer is safe to re-run. It replaces the generated `.venv` so the
-result is determined by the lock files rather than earlier workspace state.
+result is determined by `uv.lock` rather than earlier workspace state.
 Use `--dry-run` to validate platform and dependency inputs without changing the
 machine.
 
@@ -809,7 +810,13 @@ performance claim.
 
 ## Environment changes
 
-Dependency versions live in `.python-version`, `pyproject.toml`, and the four
-files under `requirements/`. Any version change must update the matching
-hash-locked file and be verified with a clean install. Credentials and generated
-source data are never part of the installation path or committed files.
+Dependency versions live in `.python-version`, `pyproject.toml`, and
+`uv.lock`. A dependency change updates `pyproject.toml`, regenerates the
+resolution with `uv lock`, and is verified with a clean install
+(`./scripts/install-dev.sh`, which runs the same `uv sync --locked
+--all-groups` that CI runs). `requirements/runtime.lock` stays hash-pinned for
+the target-runtime installer and is maintained separately. Credentials and
+generated source data are never part of the installation path or committed
+files. `tests/test_dependency_locks.py` fails when the installer stops
+resolving from the canonical lock or when a pyproject dependency is missing
+from `uv.lock`.

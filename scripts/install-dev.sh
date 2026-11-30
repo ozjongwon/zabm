@@ -168,15 +168,12 @@ check_inputs() {
   local required_inputs=(
     "${REPO_ROOT}/pyproject.toml"
     "${REPO_ROOT}/.python-version"
-    "${REQUIREMENTS_DIR}/runtime.lock"
   )
 
   if [[ "${PROFILE}" == "development" ]]; then
-    required_inputs+=(
-      "${REQUIREMENTS_DIR}/development.lock"
-      "${REQUIREMENTS_DIR}/test.lock"
-      "${REQUIREMENTS_DIR}/evaluation.lock"
-    )
+    required_inputs+=("${REPO_ROOT}/uv.lock")
+  else
+    required_inputs+=("${REQUIREMENTS_DIR}/runtime.lock")
   fi
 
   for path in "${required_inputs[@]}"; do
@@ -301,35 +298,31 @@ ensure_python_environment() {
 }
 
 install_python_dependencies() {
-  local dependency_files=(
-    "${REQUIREMENTS_DIR}/runtime.lock"
-  )
-
-  if [[ "${PROFILE}" == "development" ]]; then
-    dependency_files+=(
-      "${REQUIREMENTS_DIR}/development.lock"
-      "${REQUIREMENTS_DIR}/test.lock"
-      "${REQUIREMENTS_DIR}/evaluation.lock"
-    )
+  if [[ "${PROFILE}" == "runtime" ]]; then
+    log "installing runtime Python dependencies from the hash-locked runtime file"
+    run "${UV_BIN}" pip install \
+      --python "${VENV_PYTHON}" \
+      --require-hashes \
+      --no-deps \
+      -r "${REQUIREMENTS_DIR}/runtime.lock"
+    run "${UV_BIN}" pip check --python "${VENV_PYTHON}"
+    return
   fi
 
-  log "installing ${PROFILE} Python dependencies from hash-locked files"
-  local install_args=(
-    pip
-    install
-    --python "${VENV_PYTHON}"
-    --require-hashes
-    --no-deps
-  )
-  local dependency_file
-  for dependency_file in "${dependency_files[@]}"; do
-    install_args+=(-r "${dependency_file}")
-  done
-  run "${UV_BIN}" "${install_args[@]}"
+  log "syncing development, test, and evaluation dependencies from the canonical uv.lock"
+  run "${UV_BIN}" sync \
+    --locked \
+    --all-groups \
+    --project "${REPO_ROOT}"
   run "${UV_BIN}" pip check --python "${VENV_PYTHON}"
 }
 
 install_application() {
+  if [[ "${PROFILE}" == "development" ]]; then
+    # uv sync --locked --all-groups installs the application in editable mode.
+    return
+  fi
+
   log "installing the zabm application and CLI into the virtual environment"
   run "${UV_BIN}" pip install \
     --python "${VENV_PYTHON}" \
@@ -360,7 +353,7 @@ print_plan() {
   log "python: Python ${PYTHON_VERSION}"
   log "system packages: ${package_list}"
   if [[ "${PROFILE}" == "development" ]]; then
-    log "dependencies: runtime, development, test, and evaluation"
+    log "dependencies: runtime, development, test, and evaluation groups from uv.lock"
   else
     log "dependencies: runtime dependencies only"
   fi
