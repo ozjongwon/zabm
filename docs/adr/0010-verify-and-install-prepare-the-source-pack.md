@@ -35,6 +35,8 @@ pack is present.
 
 - `make verify` runs `download` first (`verify: download health lint typecheck
   test`); with an intact pack the download step performs local hashing only.
+  The guarantee assumes sequential make: with `make -j`, prerequisites run
+  unordered, so the documented invocation is plain `make verify`.
 - The development installer runs the same preparation before its pytest smoke
   check, with a documented fallback: if the fetch fails but hash-verifiable
   PDFs are already present in `pdf-doc/`, installation continues with a

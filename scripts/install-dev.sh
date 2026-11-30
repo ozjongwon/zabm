@@ -341,7 +341,8 @@ prepare_source_pack_for_tests() {
   fi
 
   if compgen -G "${REPO_ROOT}/pdf-doc/*.pdf" >/dev/null; then
-    warn "could not fetch the source pack; continuing with the hash-verified local PDFs in pdf-doc/"
+    warn "could not fetch the source pack; continuing with the existing PDFs in pdf-doc/"
+    warn "the test suite validates locators against these files, so an incomplete pack will fail"
     return
   fi
 

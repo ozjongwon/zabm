@@ -21,6 +21,7 @@ MAKEFILE_PATH = REPO_ROOT / "Makefile"
 INSTALLER_PATH = REPO_ROOT / "scripts" / "install-dev.sh"
 README_PATH = REPO_ROOT / "README.md"
 HANDOFF_PATH = REPO_ROOT / "docs" / "operational-handoff.md"
+BOOTSTRAP_PATH = REPO_ROOT / "docs" / "development-bootstrap-acceptance.md"
 VERIFY_PREREQUISITES = ("download", "health", "lint", "typecheck", "test")
 
 
@@ -81,3 +82,11 @@ def test_documented_quickstarts_state_the_source_pack_requirement() -> None:
         assert re.search(r"\bdownload\b", text), (
             f"{path.name} must point to the download step or its automatic equivalent"
         )
+    bootstrap = BOOTSTRAP_PATH.read_text(encoding="utf-8")
+    assert "pdf-doc" in bootstrap, (
+        "development-bootstrap-acceptance.md must state the pdf-doc/ prerequisite "
+        "for its fresh-clone pytest run (issue #20)"
+    )
+    assert re.search(r"zabm download|fetches or hash-verifies", bootstrap), (
+        "development-bootstrap-acceptance.md must name the fetch/verify step"
+    )

@@ -186,6 +186,20 @@ def citation_issues(
     return issues
 
 
+def _download_report_entry(source: SourceRecord, destination: Path, status: str) -> dict[str, str]:
+    return {
+        "id": source.id,
+        "title": source.title,
+        "manufacturer": source.manufacturer,
+        "url": source.url,
+        "path": str(destination),
+        "sha256": source.sha256,
+        "retrieval_date": source.retrieval_date.isoformat(),
+        "revision": source.revision or "not available",
+        "status": status,
+    }
+
+
 def download_sources(manifest_path: Path, pdf_dir: Path) -> DownloadReport:
     """Fetch every manifest source into ``pdf_dir``, reusing verified local copies.
 
@@ -203,25 +217,13 @@ def download_sources(manifest_path: Path, pdf_dir: Path) -> DownloadReport:
 
     for source in manifest.sources:
         destination = pdf_dir / f"{source.id}.pdf"
-        temporary = destination.with_suffix(".pdf.part")
         if destination.is_file() and file_sha256(destination) == source.sha256:
             verified += 1
-            reports.append(
-                {
-                    "id": source.id,
-                    "title": source.title,
-                    "manufacturer": source.manufacturer,
-                    "url": source.url,
-                    "path": str(destination),
-                    "sha256": source.sha256,
-                    "retrieval_date": source.retrieval_date.isoformat(),
-                    "revision": source.revision or "not available",
-                    "status": "verified",
-                }
-            )
+            reports.append(_download_report_entry(source, destination, "verified"))
             continue
-        request = Request(source.url, headers={"User-Agent": "zabm-source-downloader/0.1"})
 
+        temporary = destination.with_suffix(".pdf.part")
+        request = Request(source.url, headers={"User-Agent": "zabm-source-downloader/0.1"})
         try:
             digest = hashlib.sha256()
             with urlopen(request, timeout=60) as response, temporary.open("wb") as output:
@@ -236,23 +238,9 @@ def download_sources(manifest_path: Path, pdf_dir: Path) -> DownloadReport:
                 )
             os.replace(temporary, destination)
             downloaded += 1
-            status = "downloaded"
+            reports.append(_download_report_entry(source, destination, "downloaded"))
         finally:
             temporary.unlink(missing_ok=True)
-
-        reports.append(
-            {
-                "id": source.id,
-                "title": source.title,
-                "manufacturer": source.manufacturer,
-                "url": source.url,
-                "path": str(destination),
-                "sha256": source.sha256,
-                "retrieval_date": source.retrieval_date.isoformat(),
-                "revision": source.revision or "not available",
-                "status": status,
-            }
-        )
 
     return DownloadReport(
         source_pack_id=manifest.manifest_version,
