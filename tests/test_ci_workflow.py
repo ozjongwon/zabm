@@ -74,6 +74,14 @@ def gate_steps(workflow: dict[str, Any]) -> list[str]:
     return step_names(job_steps(workflow, "verify")[-len(EXPECTED_GATES) :])
 
 
+def job_timeout_minutes(workflow: dict[str, Any], job_key: str) -> Any:
+    jobs = workflow.get("jobs")
+    assert isinstance(jobs, dict) and job_key in jobs, jobs
+    job = cast(dict[str, Any], jobs)[job_key]
+    assert isinstance(job, dict), job
+    return cast(dict[str, Any], job).get("timeout-minutes")
+
+
 def test_workflow_runs_on_push_and_pull_request() -> None:
     on_section = load_workflow().get("on")
     assert isinstance(on_section, dict), on_section
@@ -139,6 +147,22 @@ def test_dependencies_install_from_the_locked_uv_environment() -> None:
 def test_workflow_runs_the_health_lint_typecheck_and_test_gates() -> None:
     gates = gate_steps(load_workflow())
     assert gates == list(EXPECTED_GATES), gates
+
+
+def test_verify_job_runs_under_an_explicit_timeout() -> None:
+    timeout = job_timeout_minutes(load_workflow(), "verify")
+    assert isinstance(timeout, int), timeout
+    assert 0 < timeout <= 60, timeout
+
+
+def test_readme_carries_the_ci_status_badge() -> None:
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    badge_pattern = (
+        r"\[!\[CI\]\(https://github\.com/ozjongwon/zabm/actions/workflows/"
+        r"ci\.yml/badge\.svg\)\]\(https://github\.com/ozjongwon/zabm/actions/"
+        r"workflows/ci\.yml\)"
+    )
+    assert re.search(badge_pattern, readme), "README must link the CI badge"
 
 
 def test_test_gate_runs_the_full_suite_without_excluding_slow_tests() -> None:
