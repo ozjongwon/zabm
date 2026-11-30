@@ -104,6 +104,15 @@ make verify
 `make verify` runs the CLI health check, Ruff lint and formatting checks,
 Pyright type checking, and the automated test suite.
 
+Continuous integration runs the same gates on every push to `main` and every
+pull request. The workflow in `.github/workflows/ci.yml` installs the pinned
+uv and Python versions, syncs the locked environment with `uv sync --locked
+--all-groups`, and then runs `make health`, `make lint`, `make typecheck`, and
+`make test` on `ubuntu-24.04`. The workflow is validated by
+`tests/test_ci_workflow.py`, so structural drift (an unpinned action, a
+skipped gate, an unlocked install) fails pytest locally before it reaches
+GitHub Actions.
+
 ## Local web chat
 
 Start the minimal local web chat against the generated evidence directory:

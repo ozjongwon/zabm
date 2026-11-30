@@ -1,0 +1,42 @@
+name: CI
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install pinned uv and Python
+        uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.8.22"
+          python-version: "3.13.5"
+
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+
+      - name: health
+        run: make health
+
+      - name: lint
+        run: make lint
+
+      - name: typecheck
+        run: make typecheck
+
+      - name: test
+        run: make test
