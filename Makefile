@@ -60,4 +60,4 @@ typecheck:
 test:
 	$(PYTHON) -m pytest
 
-verify: health lint typecheck test
+verify: download health lint typecheck test

@@ -20,6 +20,13 @@ cd zabm
 make verify
 ```
 
+The development installer and `make verify` both prepare the gitignored
+`pdf-doc/` source pack before running tests: `zabm download` fetches every
+missing source, re-verifies each present PDF against the manifest SHA-256, and
+skips the network when the pack is already intact. The evaluation-set tests
+validate source locators against real page counts, so the pack must be present
+for the test gate to pass (issue #20).
+
 For an installed runtime:
 
 ```bash
@@ -159,8 +166,11 @@ The CLI is the sole automated test seam:
 make verify
 ```
 
-`make verify` runs health, Ruff lint and format checks, Pyright, and the full
-pytest suite. CLI tests exercise supported specifications, all compatibility
+`make verify` first runs `make download` (idempotent: fetches only sources
+missing from `pdf-doc/` or failing the manifest hash), then health, Ruff lint
+and format checks, Pyright, and the full pytest suite. The evaluation-set tests
+need the downloaded source PDFs for locator validation. CLI tests exercise
+supported specifications, all compatibility
 outcomes, complete and incomplete procedures, citations, clarification,
 conflicts and precedence, not found, out of scope, source verification,
 ingestion reconstruction, provider boundaries, evaluation, and web rendering.

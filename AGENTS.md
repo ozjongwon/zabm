@@ -27,7 +27,7 @@ the verification you ran.
 
 `Makefile` holds the full target list.
 
-- `make verify` — health, lint, typecheck, and test in one pass.
+- `make verify` — source-pack download, health, lint, typecheck, and test in one pass.
 - `make lint`, `make typecheck`, `make test` — the individual gates.
 - `make ingest`, `make evaluation`, `make acceptance` — artifact and acceptance runs.
 

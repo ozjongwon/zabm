@@ -105,7 +105,12 @@ make verify
 ```
 
 `make verify` runs the CLI health check, Ruff lint and formatting checks,
-Pyright type checking, and the automated test suite.
+Pyright type checking, and the automated test suite. It first runs `make
+download`, which fetches any source PDF missing from the gitignored `pdf-doc/`
+directory and re-verifies every present PDF against the manifest SHA-256; a
+complete, intact pack is used from disk without contacting the manufacturer
+origin. The evaluation-set tests validate source locators against real page
+counts, so the source pack must be present for `make test` to pass (issue #20).
 
 Continuous integration runs the same gates on every push to `main` and every
 pull request. The workflow in `.github/workflows/ci.yml` installs the pinned

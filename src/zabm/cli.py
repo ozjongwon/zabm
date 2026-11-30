@@ -207,8 +207,14 @@ def _download_command(manifest: Path, pdf_dir: Path, as_json: bool) -> int:
             print(f"  {source['url']}")
             print(
                 f"  sha256: {source['sha256']} "
-                f"(retrieved {source['retrieval_date']}, {source['revision']})"
+                f"(retrieved {source['retrieval_date']}, {source['revision']}, "
+                f"{source['status']})"
             )
+        summary = (
+            f"downloaded {report.downloaded_count}, "
+            f"verified from local copies {report.verified_count}"
+        )
+        print(f"  {summary}")
     return 0
 
 

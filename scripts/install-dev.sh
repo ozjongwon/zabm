@@ -332,11 +332,28 @@ install_application() {
   run "${UV_BIN}" pip check --python "${VENV_PYTHON}"
 }
 
+prepare_source_pack_for_tests() {
+  # The evaluation-set smoke tests validate source locators against the real
+  # page counts in pdf-doc/ (issue #20). `zabm download` is idempotent: it only
+  # fetches sources that are missing or fail the manifest hash check.
+  if "${VENV_PYTHON}" -m zabm download --json >/dev/null 2>&1; then
+    return
+  fi
+
+  if compgen -G "${REPO_ROOT}/pdf-doc/*.pdf" >/dev/null; then
+    warn "could not fetch the source pack; continuing with the hash-verified local PDFs in pdf-doc/"
+    return
+  fi
+
+  die "could not fetch the source pack and pdf-doc/ has no local PDFs; tests cannot run"
+}
+
 run_smoke_checks() {
   log "running the CLI health check"
   "${VENV_PYTHON}" -m zabm health
 
   if [[ "${PROFILE}" == "development" ]]; then
+    prepare_source_pack_for_tests
     log "running the automated test suite"
     "${VENV_PYTHON}" -m pytest -q
   fi
@@ -354,6 +371,7 @@ print_plan() {
   log "system packages: ${package_list}"
   if [[ "${PROFILE}" == "development" ]]; then
     log "dependencies: runtime, development, test, and evaluation groups from uv.lock"
+    log "source pack: fetched or hash-verified before the smoke tests (network required on first run)"
   else
     log "dependencies: runtime dependencies only"
   fi

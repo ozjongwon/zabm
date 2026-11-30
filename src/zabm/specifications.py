@@ -109,6 +109,8 @@ class DownloadReport(BaseModel):
     source_pack_id: str
     source_count: int
     manufacturer_count: int
+    downloaded_count: int = 0
+    verified_count: int = 0
     sources: list[dict[str, str]]
 
 
@@ -185,13 +187,39 @@ def citation_issues(
 
 
 def download_sources(manifest_path: Path, pdf_dir: Path) -> DownloadReport:
+    """Fetch every manifest source into ``pdf_dir``, reusing verified local copies.
+
+    A local PDF whose SHA-256 matches the manifest is kept and only re-verified,
+    so repeated runs (``make verify``, the installer smoke check, CI) do not
+    contact the manufacturer origin when the pack is already present (issue #20).
+    Missing or hash-mismatched copies are re-downloaded and verified before they
+    replace the local file.
+    """
     manifest = load_source_manifest(manifest_path)
     pdf_dir.mkdir(parents=True, exist_ok=True)
     reports: list[dict[str, str]] = []
+    downloaded = 0
+    verified = 0
 
     for source in manifest.sources:
         destination = pdf_dir / f"{source.id}.pdf"
         temporary = destination.with_suffix(".pdf.part")
+        if destination.is_file() and file_sha256(destination) == source.sha256:
+            verified += 1
+            reports.append(
+                {
+                    "id": source.id,
+                    "title": source.title,
+                    "manufacturer": source.manufacturer,
+                    "url": source.url,
+                    "path": str(destination),
+                    "sha256": source.sha256,
+                    "retrieval_date": source.retrieval_date.isoformat(),
+                    "revision": source.revision or "not available",
+                    "status": "verified",
+                }
+            )
+            continue
         request = Request(source.url, headers={"User-Agent": "zabm-source-downloader/0.1"})
 
         try:
@@ -207,6 +235,8 @@ def download_sources(manifest_path: Path, pdf_dir: Path) -> DownloadReport:
                     f"source {source.id} hash mismatch: expected {source.sha256}, got {actual_hash}"
                 )
             os.replace(temporary, destination)
+            downloaded += 1
+            status = "downloaded"
         finally:
             temporary.unlink(missing_ok=True)
 
@@ -220,6 +250,7 @@ def download_sources(manifest_path: Path, pdf_dir: Path) -> DownloadReport:
                 "sha256": source.sha256,
                 "retrieval_date": source.retrieval_date.isoformat(),
                 "revision": source.revision or "not available",
+                "status": status,
             }
         )
 
@@ -227,6 +258,8 @@ def download_sources(manifest_path: Path, pdf_dir: Path) -> DownloadReport:
         source_pack_id=manifest.manifest_version,
         source_count=len(manifest.sources),
         manufacturer_count=len({source.manufacturer for source in manifest.sources}),
+        downloaded_count=downloaded,
+        verified_count=verified,
         sources=reports,
     )
 

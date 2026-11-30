@@ -27,6 +27,13 @@ cd zabm-bootstrap
 .venv/bin/python -m pytest -q 2>&1 | tail -30
 ```
 
+The installer fetches or hash-verifies the gitignored `pdf-doc/` source pack
+before its pytest smoke check, and the repeated pytest command relies on that
+pack: the evaluation-set tests validate source locators against real page
+counts. On a network-restricted host, place the six manifest PDFs in `pdf-doc/`
+before installing; `zabm download` then verifies their SHA-256 values instead
+of fetching them (issue #20).
+
 Retain the successful health JSON and pytest summary. The health command must
 report Python 3.13.5 and the pinned runtime dependency versions.
 
