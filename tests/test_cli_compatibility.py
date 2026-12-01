@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import copy
 import hashlib
 import json
 from pathlib import Path
@@ -13,253 +12,6 @@ from conftest import (
 )
 
 from tests.fixtures import write_fixture_pdf
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-
-
-def prepare_compatibility_fixture(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
-    source_path = tmp_path / "manual.pdf"
-    write_fixture_pdf(
-        source_path,
-        [
-            "17 Compatibility table",
-            "Hose barb with barb sleeve is compatible with Trail Post A2 and B1.",
-            (
-                "Do not use syringes exposed to DOT brake fluid with the "
-                "Trail Post hydraulic system."
-            ),
-            (
-                "Compatibility of the Trail Post 1x Remote with an unspecified "
-                "third-party brake lever remains unresolved."
-            ),
-            "31.6 mm matches 31.6 mm.",
-            "Seatpost and seat tube diameters must be the same.",
-        ],
-    )
-    source_hash = hashlib.sha256(source_path.read_bytes()).hexdigest()
-
-    manifest_path = tmp_path / "source-manifest.json"
-    manifest_path.write_text(
-        json.dumps(
-            {
-                "manifest_version": "test-1",
-                "sources": [
-                    {
-                        "id": "test-manual",
-                        "title": "Test Bicycle Manual",
-                        "manufacturer": "Test Manufacturer",
-                        "url": source_path.as_uri(),
-                        "sha256": source_hash,
-                        "retrieval_date": "2026-11-23",
-                        "revision": "Rev C",
-                    }
-                ],
-            }
-        ),
-        encoding="utf-8",
-    )
-    specification_evidence_path = tmp_path / "verified-specifications.json"
-    specification_evidence_path.write_text(
-        json.dumps({"specifications": []}),
-        encoding="utf-8",
-    )
-    compatibility_evidence_path = tmp_path / "verified-compatibility.json"
-    compatibility_evidence_path.write_text(
-        json.dumps(
-            {
-                "compatibility_rules": [
-                    {
-                        "id": "test-barb-trail-post-a2",
-                        "component_a": {
-                            "manufacturer": "Test Manufacturer",
-                            "name": "hose barb with barb sleeve",
-                            "aliases": ["hose barb and sleeve"],
-                        },
-                        "component_b": {
-                            "manufacturer": "Test Manufacturer",
-                            "name": "Trail Post A2 or B1 seatpost",
-                            "aliases": [
-                                "Trail Post A2 seatpost",
-                                "Trail Post B1 seatpost",
-                            ],
-                        },
-                        "outcome": "compatible",
-                        "conditions": [
-                            "Connection: hose barb with barb sleeve",
-                            "Seatpost: Trail Post A2 or B1",
-                        ],
-                        "source_id": "test-manual",
-                        "citation": {
-                            "printed_page": 17,
-                            "physical_page": 1,
-                            "section": "Compatibility table",
-                        },
-                        "evidence_excerpts": [
-                            ("Hose barb with barb sleeve is compatible with Trail Post A2 and B1.")
-                        ],
-                        "verification": {
-                            "status": "human_verified",
-                            "verified_by": "repository-maintainer",
-                            "verified_at": "2026-11-23",
-                        },
-                    },
-                    {
-                        "id": "test-dot-syringe-trail-post",
-                        "component_a": {
-                            "manufacturer": "Test Manufacturer",
-                            "name": "Trail Post hydraulic system",
-                            "aliases": ["Trail Post remote hydraulic system"],
-                        },
-                        "component_b": {
-                            "manufacturer": "Test Manufacturer",
-                            "name": "syringe exposed to DOT brake fluid",
-                            "aliases": ["DOT-contaminated syringe"],
-                        },
-                        "outcome": "not_compatible",
-                        "conditions": [
-                            "Fluid: DOT brake fluid",
-                            "Component: syringe used with the Trail Post hydraulic system",
-                        ],
-                        "source_id": "test-manual",
-                        "citation": {
-                            "printed_page": 17,
-                            "physical_page": 1,
-                            "section": "Compatibility table",
-                        },
-                        "evidence_excerpts": [
-                            (
-                                "Do not use syringes exposed to DOT brake fluid with "
-                                "the Trail Post hydraulic system."
-                            )
-                        ],
-                        "verification": {
-                            "status": "human_verified",
-                            "verified_by": "repository-maintainer",
-                            "verified_at": "2026-11-23",
-                        },
-                    },
-                    {
-                        "id": "test-trail-post-1x-third-party-brake",
-                        "component_a": {
-                            "manufacturer": "Test Manufacturer",
-                            "name": "Trail Post 1x Remote",
-                            "aliases": [],
-                        },
-                        "component_b": {
-                            "manufacturer": "Unspecified",
-                            "name": "third-party brake lever",
-                            "aliases": [],
-                        },
-                        "outcome": "unknown",
-                        "conditions": ["Brake lever: third-party, unspecified model"],
-                        "source_id": "test-manual",
-                        "citation": {
-                            "printed_page": 17,
-                            "physical_page": 1,
-                            "section": "Compatibility table",
-                        },
-                        "evidence_excerpts": [
-                            (
-                                "Compatibility of the Trail Post 1x Remote with an "
-                                "unspecified third-party brake lever remains unresolved."
-                            )
-                        ],
-                        "verification": {
-                            "status": "human_verified",
-                            "verified_by": "repository-maintainer",
-                            "verified_at": "2026-11-23",
-                        },
-                    },
-                    {
-                        "id": "test-trail-post-mismatched-seat-tube",
-                        "component_a": {
-                            "manufacturer": "Test Manufacturer",
-                            "name": "Trail Post A2 seatpost",
-                            "aliases": ["30.9 mm Trail Post A2 seatpost"],
-                        },
-                        "component_b": {
-                            "manufacturer": "Test Manufacturer",
-                            "name": "seat tube with a different diameter",
-                            "aliases": ["31.6 mm seat tube"],
-                        },
-                        "outcome": "not_compatible",
-                        "conditions": [
-                            "Seatpost diameter: 30.9 mm, 31.6 mm, or 34.9 mm",
-                            "Seat tube diameter: must equal seatpost diameter",
-                        ],
-                        "source_id": "test-manual",
-                        "citation": {
-                            "printed_page": 17,
-                            "physical_page": 1,
-                            "section": "Compatibility table",
-                        },
-                        "evidence_excerpts": ["Seatpost and seat tube diameters must be the same."],
-                        "verification": {
-                            "status": "human_verified",
-                            "verified_by": "repository-maintainer",
-                            "verified_at": "2026-11-23",
-                        },
-                    },
-                ]
-            }
-        ),
-        encoding="utf-8",
-    )
-    return (
-        manifest_path,
-        specification_evidence_path,
-        compatibility_evidence_path,
-        tmp_path / "data",
-    )
-
-
-def download_and_ingest(
-    manifest_path: Path,
-    specification_evidence_path: Path,
-    compatibility_evidence_path: Path,
-    data_dir: Path,
-) -> None:
-    pdf_dir = data_dir.parent / "pdf-doc"
-    download = run_cli(
-        "download",
-        "--manifest",
-        str(manifest_path),
-        "--pdf-dir",
-        str(pdf_dir),
-        "--json",
-    )
-    assert download.returncode == 0, download.stderr
-
-    ingest = run_cli(
-        "ingest",
-        "--manifest",
-        str(manifest_path),
-        "--evidence",
-        str(specification_evidence_path),
-        "--compatibility-evidence",
-        str(compatibility_evidence_path),
-        "--pdf-dir",
-        str(pdf_dir),
-        "--data-dir",
-        str(data_dir),
-        "--json",
-    )
-    assert ingest.returncode == 0, ingest.stderr
-
-
-def update_compatibility_rule(
-    evidence_path: Path,
-    *,
-    rule_updates: dict[str, Any] | None = None,
-    citation_updates: dict[str, Any] | None = None,
-) -> None:
-    payload = json.loads(evidence_path.read_text(encoding="utf-8"))
-    rule = payload["compatibility_rules"][0]
-    if rule_updates:
-        rule.update(rule_updates)
-    if citation_updates:
-        rule["citation"].update(citation_updates)
-    evidence_path.write_text(json.dumps(payload), encoding="utf-8")
 
 
 @pytest.mark.slow
@@ -607,315 +359,246 @@ def test_cli_returns_cited_unknown_when_evidence_leaves_the_pair_unresolved(
     assert response["citations"][0]["physical_page"] == 1
 
 
-@pytest.mark.slow
-def test_cli_does_not_infer_compatibility_from_matching_dimensions(
-    tmp_path: Path,
-) -> None:
-    manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
-        prepare_compatibility_fixture(tmp_path)
+def prepare_compatibility_fixture(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
+    source_path = tmp_path / "manual.pdf"
+    write_fixture_pdf(
+        source_path,
+        [
+            "17 Compatibility table",
+            "Hose barb with barb sleeve is compatible with Trail Post A2 and B1.",
+            (
+                "Do not use syringes exposed to DOT brake fluid with the "
+                "Trail Post hydraulic system."
+            ),
+            (
+                "Compatibility of the Trail Post 1x Remote with an unspecified "
+                "third-party brake lever remains unresolved."
+            ),
+            "31.6 mm matches 31.6 mm.",
+            "Seatpost and seat tube diameters must be the same.",
+        ],
     )
-    download_and_ingest(
-        manifest_path,
-        specification_evidence_path,
-        compatibility_evidence_path,
-        data_dir,
-    )
+    source_hash = hashlib.sha256(source_path.read_bytes()).hexdigest()
 
-    result = run_cli(
-        "ask",
-        ("Are a 31.6 mm Trail Post A2 seatpost and a 30.9 mm Trail Post B1 seatpost compatible?"),
-        "--data-dir",
-        str(data_dir),
-        "--json",
-    )
-
-    assert result.returncode == 0, result.stderr
-    response: dict[str, Any] = json.loads(result.stdout)
-    assert response["status"] == "not_found"
-    assert response["response_type"] == "compatibility"
-    assert response["compatibility"] == {
-        "outcome": "not_found",
-        "component_a": None,
-        "component_b": None,
-        "conditions": [],
-    }
-    assert response["failure"]["code"] == "not_found"
-    assert response["claims"] == []
-    assert response["citations"] == []
-
-
-@pytest.mark.slow
-def test_cli_refuses_a_false_premise_connector_without_a_nearby_substitute(
-    tmp_path: Path,
-) -> None:
-    manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
-        prepare_compatibility_fixture(tmp_path)
-    )
-    download_and_ingest(
-        manifest_path,
-        specification_evidence_path,
-        compatibility_evidence_path,
-        data_dir,
-    )
-
-    result = run_cli(
-        "ask",
-        "Is a hose barb with barb sleeve V2 compatible with the Trail Post A2 seatpost?",
-        "--data-dir",
-        str(data_dir),
-        "--json",
-    )
-
-    assert result.returncode == 0, result.stderr
-    response: dict[str, Any] = json.loads(result.stdout)
-    assert response["status"] == "not_found"
-    assert response["compatibility"]["outcome"] == "not_found"
-    assert response["compatibility"]["component_a"] is None
-    assert response["compatibility"]["component_b"] is None
-    assert response["claims"] == []
-    assert response["citations"] == []
-
-
-@pytest.mark.slow
-def test_cli_asks_for_the_component_when_a_compatibility_alias_is_ambiguous(
-    tmp_path: Path,
-) -> None:
-    manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
-        prepare_compatibility_fixture(tmp_path)
-    )
-    payload = json.loads(compatibility_evidence_path.read_text(encoding="utf-8"))
-    first = payload["compatibility_rules"][0]
-    first["component_a"]["aliases"].append("Trail Post hose connector")
-    second = copy.deepcopy(first)
-    second["id"] = "test-barb-type-b-trail-post-a2"
-    second["component_a"]["name"] = "hose barb with barb sleeve Type B"
-    second["component_a"]["aliases"] = ["Trail Post hose connector"]
-    payload["compatibility_rules"].append(second)
-    compatibility_evidence_path.write_text(json.dumps(payload), encoding="utf-8")
-    download_and_ingest(
-        manifest_path,
-        specification_evidence_path,
-        compatibility_evidence_path,
-        data_dir,
-    )
-
-    result = run_cli(
-        "ask",
-        "Is the Trail Post hose connector compatible with the Trail Post A2 seatpost?",
-        "--data-dir",
-        str(data_dir),
-        "--json",
-    )
-
-    assert result.returncode == 0, result.stderr
-    response: dict[str, Any] = json.loads(result.stdout)
-    assert response["status"] == "clarification_required"
-    assert response["clarification"] == {
-        "message": "Please identify the exact component.",
-        "missing_information": ["component"],
-    }
-    assert response["compatibility"] is None
-    assert response["claims"] == []
-    assert response["citations"] == []
-
-
-@pytest.mark.slow
-def test_cli_asks_for_the_missing_component_of_a_compatibility_pair(
-    tmp_path: Path,
-) -> None:
-    manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
-        prepare_compatibility_fixture(tmp_path)
-    )
-    download_and_ingest(
-        manifest_path,
-        specification_evidence_path,
-        compatibility_evidence_path,
-        data_dir,
-    )
-
-    result = run_cli(
-        "ask",
-        "Is the hose barb with barb sleeve compatible?",
-        "--data-dir",
-        str(data_dir),
-        "--json",
-    )
-
-    assert result.returncode == 0, result.stderr
-    response: dict[str, Any] = json.loads(result.stdout)
-    assert response["status"] == "clarification_required"
-    assert response["clarification"] == {
-        "message": "Please identify the exact component.",
-        "missing_information": ["component"],
-    }
-    assert response["compatibility"] is None
-    assert response["claims"] == []
-
-
-@pytest.mark.slow
-def test_cli_asks_for_an_abbreviated_component_instead_of_not_found(
-    tmp_path: Path,
-) -> None:
-    manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
-        prepare_compatibility_fixture(tmp_path)
-    )
-    download_and_ingest(
-        manifest_path,
-        specification_evidence_path,
-        compatibility_evidence_path,
-        data_dir,
-    )
-
-    result = run_cli(
-        "ask",
-        "Is the hose barb compatible with the Trail Post seatpost?",
-        "--data-dir",
-        str(data_dir),
-        "--json",
-    )
-
-    assert result.returncode == 0, result.stderr
-    response: dict[str, Any] = json.loads(result.stdout)
-    assert response["status"] == "clarification_required"
-    assert response["clarification"]["missing_information"] == ["component"]
-
-
-@pytest.mark.slow
-def test_cli_asks_for_a_component_when_the_compatibility_request_has_no_subject(
-    tmp_path: Path,
-) -> None:
-    manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
-        prepare_compatibility_fixture(tmp_path)
-    )
-    download_and_ingest(
-        manifest_path,
-        specification_evidence_path,
-        compatibility_evidence_path,
-        data_dir,
-    )
-
-    result = run_cli(
-        "ask",
-        "Is it compatible?",
-        "--data-dir",
-        str(data_dir),
-        "--json",
-    )
-
-    assert result.returncode == 0, result.stderr
-    response: dict[str, Any] = json.loads(result.stdout)
-    assert response["status"] == "clarification_required"
-    assert response["clarification"] == {
-        "message": "Please identify the exact component.",
-        "missing_information": ["component"],
-    }
-    assert response["compatibility"] is None
-
-
-@pytest.mark.slow
-def test_cli_rejects_dimension_only_evidence_labelled_as_compatible(
-    tmp_path: Path,
-) -> None:
-    manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
-        prepare_compatibility_fixture(tmp_path)
-    )
-    update_compatibility_rule(
-        compatibility_evidence_path,
-        rule_updates={"evidence_excerpts": ["31.6 mm matches 31.6 mm."]},
-    )
-    download_and_ingest(
-        manifest_path,
-        specification_evidence_path,
-        compatibility_evidence_path,
-        data_dir,
-    )
-
-    result = run_cli(
-        "ask",
-        "Is the hose barb with barb sleeve compatible with the Trail Post A2 seatpost?",
-        "--data-dir",
-        str(data_dir),
-        "--json",
-    )
-
-    assert result.returncode == 0, result.stderr
-    response: dict[str, Any] = json.loads(result.stdout)
-    assert response["status"] == "not_found"
-    assert response["compatibility"]["outcome"] == "not_found"
-    assert "explicit compatibility statement" in response["failure"]["message"]
-    assert response["claims"] == []
-    assert response["citations"] == []
-
-
-@pytest.mark.slow
-def test_cli_rejects_an_unverified_compatibility_rule(tmp_path: Path) -> None:
-    manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
-        prepare_compatibility_fixture(tmp_path)
-    )
-    update_compatibility_rule(
-        compatibility_evidence_path,
-        rule_updates={
-            "verification": {
-                "status": "machine_extracted",
-                "verified_by": "",
-                "verified_at": None,
+    manifest_path = tmp_path / "source-manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "manifest_version": "test-1",
+                "sources": [
+                    {
+                        "id": "test-manual",
+                        "title": "Test Bicycle Manual",
+                        "manufacturer": "Test Manufacturer",
+                        "url": source_path.as_uri(),
+                        "sha256": source_hash,
+                        "retrieval_date": "2026-11-23",
+                        "revision": "Rev C",
+                    }
+                ],
             }
-        },
+        ),
+        encoding="utf-8",
     )
-    download_and_ingest(
+    specification_evidence_path = tmp_path / "verified-specifications.json"
+    specification_evidence_path.write_text(
+        json.dumps({"specifications": []}),
+        encoding="utf-8",
+    )
+    compatibility_evidence_path = tmp_path / "verified-compatibility.json"
+    compatibility_evidence_path.write_text(
+        json.dumps(
+            {
+                "compatibility_rules": [
+                    {
+                        "id": "test-barb-trail-post-a2",
+                        "component_a": {
+                            "manufacturer": "Test Manufacturer",
+                            "name": "hose barb with barb sleeve",
+                            "aliases": ["hose barb and sleeve"],
+                        },
+                        "component_b": {
+                            "manufacturer": "Test Manufacturer",
+                            "name": "Trail Post A2 or B1 seatpost",
+                            "aliases": [
+                                "Trail Post A2 seatpost",
+                                "Trail Post B1 seatpost",
+                            ],
+                        },
+                        "outcome": "compatible",
+                        "conditions": [
+                            "Connection: hose barb with barb sleeve",
+                            "Seatpost: Trail Post A2 or B1",
+                        ],
+                        "source_id": "test-manual",
+                        "citation": {
+                            "printed_page": 17,
+                            "physical_page": 1,
+                            "section": "Compatibility table",
+                        },
+                        "evidence_excerpts": [
+                            ("Hose barb with barb sleeve is compatible with Trail Post A2 and B1.")
+                        ],
+                        "verification": {
+                            "status": "human_verified",
+                            "verified_by": "repository-maintainer",
+                            "verified_at": "2026-11-23",
+                        },
+                    },
+                    {
+                        "id": "test-dot-syringe-trail-post",
+                        "component_a": {
+                            "manufacturer": "Test Manufacturer",
+                            "name": "Trail Post hydraulic system",
+                            "aliases": ["Trail Post remote hydraulic system"],
+                        },
+                        "component_b": {
+                            "manufacturer": "Test Manufacturer",
+                            "name": "syringe exposed to DOT brake fluid",
+                            "aliases": ["DOT-contaminated syringe"],
+                        },
+                        "outcome": "not_compatible",
+                        "conditions": [
+                            "Fluid: DOT brake fluid",
+                            "Component: syringe used with the Trail Post hydraulic system",
+                        ],
+                        "source_id": "test-manual",
+                        "citation": {
+                            "printed_page": 17,
+                            "physical_page": 1,
+                            "section": "Compatibility table",
+                        },
+                        "evidence_excerpts": [
+                            (
+                                "Do not use syringes exposed to DOT brake fluid with "
+                                "the Trail Post hydraulic system."
+                            )
+                        ],
+                        "verification": {
+                            "status": "human_verified",
+                            "verified_by": "repository-maintainer",
+                            "verified_at": "2026-11-23",
+                        },
+                    },
+                    {
+                        "id": "test-trail-post-1x-third-party-brake",
+                        "component_a": {
+                            "manufacturer": "Test Manufacturer",
+                            "name": "Trail Post 1x Remote",
+                            "aliases": [],
+                        },
+                        "component_b": {
+                            "manufacturer": "Unspecified",
+                            "name": "third-party brake lever",
+                            "aliases": [],
+                        },
+                        "outcome": "unknown",
+                        "conditions": ["Brake lever: third-party, unspecified model"],
+                        "source_id": "test-manual",
+                        "citation": {
+                            "printed_page": 17,
+                            "physical_page": 1,
+                            "section": "Compatibility table",
+                        },
+                        "evidence_excerpts": [
+                            (
+                                "Compatibility of the Trail Post 1x Remote with an "
+                                "unspecified third-party brake lever remains unresolved."
+                            )
+                        ],
+                        "verification": {
+                            "status": "human_verified",
+                            "verified_by": "repository-maintainer",
+                            "verified_at": "2026-11-23",
+                        },
+                    },
+                    {
+                        "id": "test-trail-post-mismatched-seat-tube",
+                        "component_a": {
+                            "manufacturer": "Test Manufacturer",
+                            "name": "Trail Post A2 seatpost",
+                            "aliases": ["30.9 mm Trail Post A2 seatpost"],
+                        },
+                        "component_b": {
+                            "manufacturer": "Test Manufacturer",
+                            "name": "seat tube with a different diameter",
+                            "aliases": ["31.6 mm seat tube"],
+                        },
+                        "outcome": "not_compatible",
+                        "conditions": [
+                            "Seatpost diameter: 30.9 mm, 31.6 mm, or 34.9 mm",
+                            "Seat tube diameter: must equal seatpost diameter",
+                        ],
+                        "source_id": "test-manual",
+                        "citation": {
+                            "printed_page": 17,
+                            "physical_page": 1,
+                            "section": "Compatibility table",
+                        },
+                        "evidence_excerpts": ["Seatpost and seat tube diameters must be the same."],
+                        "verification": {
+                            "status": "human_verified",
+                            "verified_by": "repository-maintainer",
+                            "verified_at": "2026-11-23",
+                        },
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    return (
         manifest_path,
         specification_evidence_path,
         compatibility_evidence_path,
-        data_dir,
+        tmp_path / "data",
     )
 
-    result = run_cli(
-        "ask",
-        "Is the hose barb with barb sleeve compatible with the Trail Post A2 seatpost?",
-        "--data-dir",
-        str(data_dir),
-        "--json",
-    )
 
-    assert result.returncode == 0, result.stderr
-    response: dict[str, Any] = json.loads(result.stdout)
-    assert response["status"] == "not_found"
-    assert response["compatibility"]["outcome"] == "not_found"
-    assert "human verification" in response["failure"]["message"]
-    assert response["claims"] == []
-    assert response["citations"] == []
-
-
-@pytest.mark.slow
-def test_cli_rejects_a_compatibility_rule_with_an_invalid_citation(
-    tmp_path: Path,
+def download_and_ingest(
+    manifest_path: Path,
+    specification_evidence_path: Path,
+    compatibility_evidence_path: Path,
+    data_dir: Path,
 ) -> None:
-    manifest_path, specification_evidence_path, compatibility_evidence_path, data_dir = (
-        prepare_compatibility_fixture(tmp_path)
+    pdf_dir = data_dir.parent / "pdf-doc"
+    download = run_cli(
+        "download",
+        "--manifest",
+        str(manifest_path),
+        "--pdf-dir",
+        str(pdf_dir),
+        "--json",
     )
-    update_compatibility_rule(
-        compatibility_evidence_path,
-        citation_updates={"section": "Missing section"},
-    )
-    download_and_ingest(
-        manifest_path,
-        specification_evidence_path,
-        compatibility_evidence_path,
-        data_dir,
-    )
+    assert download.returncode == 0, download.stderr
 
-    result = run_cli(
-        "ask",
-        "Is the hose barb with barb sleeve compatible with the Trail Post A2 seatpost?",
+    ingest = run_cli(
+        "ingest",
+        "--manifest",
+        str(manifest_path),
+        "--evidence",
+        str(specification_evidence_path),
+        "--compatibility-evidence",
+        str(compatibility_evidence_path),
+        "--pdf-dir",
+        str(pdf_dir),
         "--data-dir",
         str(data_dir),
         "--json",
     )
+    assert ingest.returncode == 0, ingest.stderr
 
-    assert result.returncode == 0, result.stderr
-    response: dict[str, Any] = json.loads(result.stdout)
-    assert response["status"] == "not_found"
-    assert response["compatibility"]["outcome"] == "not_found"
-    assert "cited section" in response["failure"]["message"]
-    assert response["claims"] == []
-    assert response["citations"] == []
+
+def update_compatibility_rule(
+    evidence_path: Path,
+    *,
+    rule_updates: dict[str, Any] | None = None,
+    citation_updates: dict[str, Any] | None = None,
+) -> None:
+    payload = json.loads(evidence_path.read_text(encoding="utf-8"))
+    rule = payload["compatibility_rules"][0]
+    if rule_updates:
+        rule.update(rule_updates)
+    if citation_updates:
+        rule["citation"].update(citation_updates)
+    evidence_path.write_text(json.dumps(payload), encoding="utf-8")

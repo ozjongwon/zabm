@@ -482,6 +482,14 @@ output together.
   artifacts (report rebuild, checksums) through the `acceptance` module rather
   than exercising a CLI command, because the acceptance CLI command itself is
   already covered by `tests/test_cli_acceptance.py`.
+- Group test files by behavior, not by size. Large domain areas are split into
+  behavior-focused siblings that share fixture helpers from the domain-core
+  file (for example, `test_cli_specification_refusals.py` imports
+  `update_specification` from `test_cli_specification.py`; the evaluation
+  siblings import the fixture and runner helpers from
+  `test_cli_evaluation.py`). Keep that pattern when adding tests: supported
+  answers, refusals/clarifications, routing, and provider handling live in
+  separate files; only a shared fixture helper earns a place in the core file.
 - Use deterministic PDFs, manifests, catalogs, and fake providers.
 - Assert canonical outcomes, claims, citations, conflicts, refusal statuses,
   numeric checks, and exit codes rather than private helper call order.
