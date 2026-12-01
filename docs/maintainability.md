@@ -481,7 +481,9 @@ output together.
 - Use deterministic PDFs, manifests, catalogs, and fake providers.
 - Assert canonical outcomes, claims, citations, conflicts, refusal statuses,
   numeric checks, and exit codes rather than private helper call order.
-- Treat web acceptance as manual adapter comparison against the CLI response.
+- Treat web acceptance as a manual check of browser rendering;
+  `tests/test_cli_web_integration.py` already automates the canonical-envelope
+  and HTTP-boundary comparison against the CLI response.
 - Rebuild from empty generated directories when ingestion behavior changes.
 - Run `make verify` or its health, lint, format, Pyright, and pytest components
   before handoff.

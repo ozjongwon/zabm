@@ -5,6 +5,15 @@ application service used by the CLI. The CLI remains the repository's automated
 test seam; this acceptance run must not add a second web-specific answer path or
 independent evidence checks.
 
+The envelope-level part of this comparison is automated:
+`tests/test_cli_web_integration.py` starts the real web server on loopback,
+asks the same question through the CLI and `/api/ask`, and asserts identical
+canonical envelopes (excluding `request_id` and `timestamp`), refusal
+outcomes with no substantive payload, and the malformed-request and
+provider-failure HTTP boundary. What remains manual here is browser
+rendering: that the page displays the claims, citations, and steps the
+envelope contains.
+
 ## Prepare
 
 Build the evidence directory through the normal CLI workflow:

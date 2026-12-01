@@ -173,7 +173,10 @@ need the downloaded source PDFs for locator validation. CLI tests exercise
 supported specifications, all compatibility
 outcomes, complete and incomplete procedures, citations, clarification,
 conflicts and precedence, not found, out of scope, source verification,
-ingestion reconstruction, provider boundaries, evaluation, and web rendering.
+ingestion reconstruction, provider boundaries, evaluation, web rendering, the
+CLI-to-web canonical-envelope comparison over HTTP, and the tracked acceptance
+evidence (the acceptance report rebuilds exactly from the tracked evaluation
+results, and documented artifact checksums match the tracked files).
 
 The frozen scoring set contains exactly 120 items:
 

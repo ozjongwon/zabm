@@ -118,3 +118,9 @@ Checksums from the accepted run:
 26a8a582a3a0784700719f5981a5f1a3664b76505a2fb31decc8063dc3add467  data/evaluation/acceptance-report-v1.json
 d5ee25dc2e6192ac3817497048abd074808b85597bd4fd5f5531bbdb4dbad7fe  data/evaluation/deepseek-provider-smoke-v1.json
 ```
+
+These checksums are pinned by `tests/test_acceptance_evidence.py`: the tracked
+acceptance report rebuilds exactly from the tracked evaluation results through
+the canonical scoring path, and every checksum above matches the tracked file.
+A threshold change, scoring change, or artifact edit therefore fails in pytest
+until the evidence is regenerated and the documents are updated together.
