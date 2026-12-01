@@ -477,7 +477,11 @@ output together.
 
 - Use `./.venv/bin/python -m pytest -q 2>&1 | tail -30` for the full suite.
 - Re-run failing tests with `--tb=short`.
-- Add focused `tests/test_cli_*.py` coverage for behavior changes.
+- Add focused `tests/test_cli_*.py` coverage for behavior changes. The one
+  deliberate exception is `tests/test_acceptance_evidence.py`: it pins tracked
+  artifacts (report rebuild, checksums) through the `acceptance` module rather
+  than exercising a CLI command, because the acceptance CLI command itself is
+  already covered by `tests/test_cli_acceptance.py`.
 - Use deterministic PDFs, manifests, catalogs, and fake providers.
 - Assert canonical outcomes, claims, citations, conflicts, refusal statuses,
   numeric checks, and exit codes rather than private helper call order.

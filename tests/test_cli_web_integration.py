@@ -21,7 +21,6 @@ import json
 import os
 from collections.abc import Generator
 from contextlib import contextmanager
-from dataclasses import dataclass
 from pathlib import Path
 from threading import Thread
 from typing import Any, cast
@@ -37,7 +36,7 @@ from conftest import (
 from test_cli_conflict import prepare_conflict_fixture
 
 from zabm.providers import ModelProvider, configured_provider
-from zabm.web import ZabmHTTPServer
+from zabm.web import MAX_REQUEST_BYTES, ZabmHTTPServer
 
 SPEC_QUESTION = "What is the Trail Post Standard Remote clamp bolt torque?"
 OUT_OF_SCOPE_QUESTION = "What bicycle should I buy for commuting?"
@@ -45,12 +44,6 @@ NOT_FOUND_QUESTION = "What is the Trail Post dropper cable torque?"
 CLARIFICATION_QUESTION = "What torque should I use for the bolt?"
 CONFLICT_QUESTION = "What is the Trail Post Standard Remote clamp bolt torque?"
 REQUEST_SPECIFIC_FIELDS = frozenset({"request_id", "timestamp"})
-MAX_REQUEST_BYTES = 16 * 1024
-
-
-@dataclass(frozen=True)
-class EvidencePack:
-    data_dir: Path
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -70,11 +63,11 @@ def clean_zabm_environment() -> Generator[None]:
 
 
 @pytest.fixture(scope="module")
-def evidence_pack(tmp_path_factory: pytest.TempPathFactory) -> EvidencePack:
+def evidence_data_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     tmp_path = tmp_path_factory.mktemp("web-integration")
     manifest_path, evidence_path, data_dir = prepare_source_fixture(tmp_path)
     download_and_ingest_specification_only(manifest_path, evidence_path, data_dir)
-    return EvidencePack(data_dir=data_dir)
+    return data_dir
 
 
 @contextmanager
@@ -132,17 +125,22 @@ def canonical_envelope(payload: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in payload.items() if key not in REQUEST_SPECIFIC_FIELDS}
 
 
-def test_web_returns_the_same_supported_envelope_as_the_cli(
-    evidence_pack: EvidencePack,
-) -> None:
-    with web_server(evidence_pack.data_dir) as port:
-        status, body = post_question(port, SPEC_QUESTION)
+def web_and_cli_answers(data_dir: Path, question: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Ask one question through both adapters and return both canonical envelopes."""
+    with web_server(data_dir) as port:
+        status, body = post_question(port, question)
     assert status == 200, body
     web_response = json.loads(body)
 
-    cli_result = run_cli("ask", SPEC_QUESTION, "--data-dir", str(evidence_pack.data_dir), "--json")
+    cli_result = run_cli("ask", question, "--data-dir", str(data_dir), "--json")
     assert cli_result.returncode == 0, cli_result.stderr
-    cli_response = json.loads(cli_result.stdout)
+    return web_response, json.loads(cli_result.stdout)
+
+
+def test_web_returns_the_same_supported_envelope_as_the_cli(
+    evidence_data_dir: Path,
+) -> None:
+    web_response, cli_response = web_and_cli_answers(evidence_data_dir, SPEC_QUESTION)
 
     assert web_response["status"] == "supported"
     assert web_response["response_type"] == "specification"
@@ -160,18 +158,11 @@ def test_web_returns_the_same_supported_envelope_as_the_cli(
     ],
 )
 def test_web_refusals_match_the_cli_and_carry_no_substantive_payload(
-    evidence_pack: EvidencePack,
+    evidence_data_dir: Path,
     question: str,
     expected_status: str,
 ) -> None:
-    with web_server(evidence_pack.data_dir) as port:
-        status, body = post_question(port, question)
-    assert status == 200, body
-    web_response = json.loads(body)
-
-    cli_result = run_cli("ask", question, "--data-dir", str(evidence_pack.data_dir), "--json")
-    assert cli_result.returncode == 0, cli_result.stderr
-    cli_response = json.loads(cli_result.stdout)
+    web_response, cli_response = web_and_cli_answers(evidence_data_dir, question)
 
     assert web_response["status"] == expected_status
     assert web_response["failure"] is not None
@@ -184,22 +175,9 @@ def test_web_refusals_match_the_cli_and_carry_no_substantive_payload(
 
 
 def test_web_clarification_matches_the_cli_and_names_the_missing_fields(
-    evidence_pack: EvidencePack,
+    evidence_data_dir: Path,
 ) -> None:
-    with web_server(evidence_pack.data_dir) as port:
-        status, body = post_question(port, CLARIFICATION_QUESTION)
-    assert status == 200, body
-    web_response = json.loads(body)
-
-    cli_result = run_cli(
-        "ask",
-        CLARIFICATION_QUESTION,
-        "--data-dir",
-        str(evidence_pack.data_dir),
-        "--json",
-    )
-    assert cli_result.returncode == 0, cli_result.stderr
-    cli_response = json.loads(cli_result.stdout)
+    web_response, cli_response = web_and_cli_answers(evidence_data_dir, CLARIFICATION_QUESTION)
 
     assert web_response["status"] == "clarification_required"
     assert web_response["clarification"]["message"] == (
@@ -243,9 +221,9 @@ def test_web_conflict_matches_the_cli_and_shows_every_candidate(tmp_path: Path) 
 
 
 def test_web_out_of_scope_refusal_does_not_consult_the_source_pack(
-    evidence_pack: EvidencePack,
+    evidence_data_dir: Path,
 ) -> None:
-    with web_server(evidence_pack.data_dir) as port:
+    with web_server(evidence_data_dir) as port:
         status, body = post_question(port, OUT_OF_SCOPE_QUESTION)
 
     assert status == 200, body
@@ -255,9 +233,9 @@ def test_web_out_of_scope_refusal_does_not_consult_the_source_pack(
 
 
 def test_web_serves_the_chat_page_and_unknown_routes_stay_json_errors(
-    evidence_pack: EvidencePack,
+    evidence_data_dir: Path,
 ) -> None:
-    with web_server(evidence_pack.data_dir) as port:
+    with web_server(evidence_data_dir) as port:
         page_status, page_body = web_request(port, "GET", "/")
         missing_status, missing_body = web_request(port, "GET", "/nope")
         bad_api_status, bad_api_body = web_request(port, "POST", "/api/other", b"{}")

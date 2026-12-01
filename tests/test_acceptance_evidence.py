@@ -145,7 +145,17 @@ def test_documented_checksums_match_the_tracked_artifacts() -> None:
 
 
 def test_provider_smoke_artifact_records_the_accepted_provider_half() -> None:
+    """The smoke artifact must record the accepted provider identity and both halves.
+
+    ``zabm provider-smoke`` exercises chat and embeddings independently; the
+    accepted run proved both halves work with the recorded latencies, vector
+    counts, and 1024-dimension embeddings. Structure pins keep the artifact
+    meaningful instead of a bare "provider names appear somewhere" check.
+    """
     smoke = json.loads(SMOKE_PATH.read_text(encoding="utf-8"))
-    smoke_json = json.dumps(smoke)
-    assert "deepseek-chat" in smoke_json
-    assert "mxbai-embed-large:latest" in smoke_json
+    assert smoke["provider"] == tracked_report()["provider"]
+    assert smoke["chat"]["response_characters"] > 0
+    assert smoke["chat"]["latency_ms"] > 0
+    assert smoke["embeddings"]["vector_count"] == smoke["embeddings"]["input_count"]
+    assert smoke["embeddings"]["vector_count"] > 0
+    assert smoke["embeddings"]["dimensions"] > 0
