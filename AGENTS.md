@@ -28,12 +28,13 @@ the verification you ran.
 `Makefile` holds the full target list.
 
 - `make verify` — source-pack download, health, lint, typecheck, and test in one pass.
-- `make lint`, `make typecheck`, `make test` — the individual gates.
+- `make lint`, `make typecheck`, `make test` — the individual gates. `make
+  test-fast` runs the suite minus the slow-marked subprocess tests (what CI runs).
 - `make ingest`, `make evaluation`, `make acceptance` — artifact and acceptance runs.
 
 ## Verification
 
-- Run tests as `./.venv/bin/pytest -q 2>&1 | tail -30`; re-run only failing tests with `--tb=short`. When running `make test` via the agent's `terminal` tool, use a timeout of at least `300` seconds to avoid premature termination.
+- Run tests as `./.venv/bin/python -m pytest -q 2>&1 | tail -30` (the bare `.venv/bin/pytest` binary breaks rootdir-relative imports in 13 test files); re-run only failing tests with `--tb=short`. When running `make test` via the agent's `terminal` tool, use a timeout of at least `300` seconds to avoid premature termination.
 - Before committing, run `./.venv/bin/pre-commit run --all-files` and confirm ruff
   check, ruff format, and pyright pass.
 

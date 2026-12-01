@@ -116,7 +116,9 @@ Continuous integration runs the same gates on every push to `main` and every
 pull request. The workflow in `.github/workflows/ci.yml` installs the pinned
 uv and Python versions, syncs the locked environment with `uv sync --locked
 --all-groups`, and then runs `make health`, `make lint`, `make typecheck`, and
-`make test` on `ubuntu-24.04` under an explicit 30-minute job timeout. The
+`make test-fast` (the suite minus the slow-marked subprocess tests) on
+`ubuntu-24.04` under an explicit 30-minute job timeout; `make test` and
+`make verify` keep the full suite as the local gate. The
 workflow is validated by `tests/test_ci_workflow.py`, so structural drift (an
 unpinned action, a skipped gate, an unlocked install, a removed badge) fails
 pytest locally before it reaches GitHub Actions.
