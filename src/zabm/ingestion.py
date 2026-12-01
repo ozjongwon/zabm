@@ -9,7 +9,7 @@ from datetime import date
 from importlib.metadata import version as package_version
 from itertools import pairwise
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
@@ -522,84 +522,6 @@ class HeadingNode(_ContractModel):
 class HeadingHierarchyResult(_ContractModel):
     document_id: str
     headings: list[HeadingNode]
-
-
-class ProcedureCandidate(_ContractModel):
-    candidate_id: str
-    document_id: str
-    title: str
-    heading_path: list[str] = Field(min_length=1)
-    step_span_ids: list[str] = Field(min_length=1)
-    pages: list[int] = Field(min_length=1)
-    warnings: list[str] = Field(default_factory=list[str])
-
-
-class ProcedureCompletenessResult(_ContractModel):
-    candidate_id: str
-    complete: bool
-    start_boundary: str
-    end_boundary: str | None
-    end_strategy: EndBoundaryStrategy | None
-    issues: list[str] = Field(default_factory=list[str])
-
-
-class EvidenceVerificationResult(_ContractModel):
-    candidate_id: str
-    verified: bool
-    verified_span_ids: list[str] = Field(default_factory=list[str])
-    issues: list[str] = Field(default_factory=list[str])
-
-
-class PageBlockClassificationStage(Protocol):
-    def classify(
-        self,
-        observation: PdfPageObservation,
-        layout: LayoutStageResult,
-        profile: DocumentProfile,
-    ) -> PageBlockClassificationResult: ...
-
-
-class LayoutSpanStage(Protocol):
-    def extract(
-        self,
-        observation: PdfPageObservation,
-        profile: DocumentProfile,
-    ) -> LayoutStageResult: ...
-
-
-class HeadingHierarchyStage(Protocol):
-    def reconstruct(
-        self,
-        layout: LayoutStageResult,
-        classification: PageBlockClassificationResult,
-        profile: DocumentProfile,
-    ) -> HeadingHierarchyResult: ...
-
-
-class ProcedureCandidateStage(Protocol):
-    def extract(
-        self,
-        headings: HeadingHierarchyResult,
-        classification: PageBlockClassificationResult,
-        profile: DocumentProfile,
-    ) -> list[ProcedureCandidate]: ...
-
-
-class CompletenessStage(Protocol):
-    def verify(
-        self,
-        candidate: ProcedureCandidate,
-        profile: DocumentProfile,
-    ) -> ProcedureCompletenessResult: ...
-
-
-class EvidenceVerificationStage(Protocol):
-    def verify(
-        self,
-        candidate: ProcedureCandidate,
-        completeness: ProcedureCompletenessResult,
-        profile: DocumentProfile,
-    ) -> EvidenceVerificationResult: ...
 
 
 def load_ingestion_profiles(path: Path) -> IngestionProfilesFile:

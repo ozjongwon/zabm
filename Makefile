@@ -1,4 +1,4 @@
-.PHONY: install install-runtime runtime-server runtime-models runtime-smoke health download ingest smoke coverage evaluation-set evaluation evaluation-fixture acceptance lint typecheck test verify
+.PHONY: install install-runtime runtime-server runtime-models runtime-smoke health download ingest smoke coverage evaluation-set evaluation evaluation-fixture acceptance lint typecheck test test-fast verify
 
 PYTHON := .venv/bin/python
 RUFF := .venv/bin/ruff
@@ -59,5 +59,8 @@ typecheck:
 
 test:
 	$(PYTHON) -m pytest
+
+test-fast:
+	$(PYTHON) -m pytest -m "not slow"
 
 verify: download health lint typecheck test

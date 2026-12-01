@@ -221,11 +221,12 @@ composition root. Domain modules should not import `cli`, `web`, `evaluation`,
 or `acceptance` merely to reuse behavior. `response.py` is a shared contract
 module and should remain free of I/O and orchestration.
 
-The stage protocols in `ingestion.py` are declared contracts for
-classification, layout, headings, procedure candidates, completeness, and
-evidence verification. They are not currently wired as a generic staged
-runtime; `procedures.py` contains the concrete pipeline. Treat them as a design
-target when decomposing ingestion, not as an existing plug-in system.
+Ingestion stage boundaries are expressed by concrete modules and result
+models, not by protocol interfaces: `classification.py` and `headings.py`
+implement their stages, `procedures.py` owns the concrete pipeline, and
+`ingestion.py` holds the shared result contracts passed between stages
+(ADR 0011 removed the unused stage Protocols). Introduce stage interfaces only
+when a second parser implementation actually arrives.
 
 ## Build lifecycle
 
@@ -477,6 +478,9 @@ output together.
 
 - Use `./.venv/bin/python -m pytest -q 2>&1 | tail -30` for the full suite.
 - Re-run failing tests with `--tb=short`.
+- CI runs `make test-fast` (`-m "not slow"`), deselecting the slow
+  subprocess-based download/ingest tests marked `@pytest.mark.slow`;
+  `make test` and `make verify` always run the full suite locally.
 - Add focused `tests/test_cli_*.py` coverage for behavior changes. The one
   deliberate exception is `tests/test_acceptance_evidence.py`: it pins tracked
   artifacts (report rebuild, checksums) through the `acceptance` module rather
@@ -533,7 +537,7 @@ sharing.
 | `evaluation.py` | Holds models, baseline execution, retrieval variants, grading, metrics, and artifact construction | Split runner, grading, and reporting behind the existing `run_evaluation` interface if those areas begin changing independently |
 | Korean localization | Implements one language-specific profile ahead of the planned generic seam | Migrate to the language-profile tickets rather than layering more language branches |
 | Generated JSON catalog format | Read and written by multiple workflows | Introduce versioned loaders/migrations before changing shapes; avoid in-place reinterpretation |
-| Ingestion stage protocols | Declared but not yet used by a generic orchestration path | Either adopt them during a focused parser decomposition or remove them if another design supersedes them |
+| `procedures.py` layout extraction | Layout extraction still lives inside `procedures.py` alongside parsing and retrieval | Stage boundaries are concrete modules (`classification.py`, `headings.py`, ADR 0011); introduce stage interfaces only when a second parser implementation arrives |
 
 These hotspots are not permission for a broad rewrite. Depth comes from stable,
 small interfaces. Refactor behind `answer_question`, `run_evaluation`, and the

@@ -18,6 +18,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "ci.yml"
+MAKEFILE_PATH = REPO_ROOT / "Makefile"
 INSTALLER_PATH = REPO_ROOT / "scripts" / "install-dev.sh"
 
 EXPECTED_TRIGGERS = {"push", "pull_request"}
@@ -178,13 +179,25 @@ def test_readme_carries_the_ci_status_badge() -> None:
     assert re.search(badge_pattern, readme), "README must link the CI badge"
 
 
-def test_test_gate_runs_the_full_suite_without_excluding_slow_tests() -> None:
-    verify_steps = job_steps(load_workflow(), "verify")
+def test_test_gate_runs_make_test_fast() -> None:
+    """CI runs the fast suite; the slow subprocess tests stay a local gate (#21)."""
     test_step = next(
-        (step for step in verify_steps if step_names([step]) == ["test"]),
+        (step for step in job_steps(load_workflow(), "verify") if step_names([step]) == ["test"]),
         None,
     )
     assert test_step is not None, "verify job must have a 'test' step"
     test_command = str(test_step.get("run", ""))
-    assert re.search(r"\bmake\s+test\b", test_command), test_command
-    assert "not slow" not in test_command
+    assert re.search(r"\bmake\s+test-fast\b", test_command), test_command
+
+
+def test_makefile_maps_test_fast_to_not_slow_and_verify_keeps_the_full_suite() -> None:
+    makefile = MAKEFILE_PATH.read_text(encoding="utf-8")
+    fast_match = re.search(r"^test-fast:\n\t(\S.*)$", makefile, re.MULTILINE)
+    assert fast_match is not None, "Makefile must define a test-fast target"
+    assert '-m "not slow"' in fast_match.group(1), fast_match.group(1)
+    full_match = re.search(r"^test:\n\t(\S.*)$", makefile, re.MULTILINE)
+    assert full_match is not None, "Makefile must define a test target"
+    assert "not slow" not in full_match.group(1), full_match.group(1)
+    verify_match = re.search(r"^verify: (.+)$", makefile, re.MULTILINE)
+    assert verify_match is not None, "Makefile must define a verify target"
+    assert "test" in verify_match.group(1).split(), verify_match.group(1)
