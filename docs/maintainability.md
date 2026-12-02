@@ -485,11 +485,16 @@ output together.
 - CI runs `make test-fast` (`-m "not slow"`), deselecting the slow
   subprocess-based download/ingest tests marked `@pytest.mark.slow`;
   `make test` and `make verify` always run the full suite locally.
-- Add focused `tests/test_cli_*.py` coverage for behavior changes. The one
-  deliberate exception is `tests/test_acceptance_evidence.py`: it pins tracked
+- Add focused `tests/test_cli_*.py` coverage for behavior changes. Deliberate
+  exceptions are `tests/test_acceptance_evidence.py`: it pins tracked
   artifacts (report rebuild, checksums) through the `acceptance` module rather
   than exercising a CLI command, because the acceptance CLI command itself is
-  already covered by `tests/test_cli_acceptance.py`.
+  already covered by `tests/test_cli_acceptance.py`; and
+  `tests/test_cli_routing_validation.py`: it pins the model-router validation
+  contract (an invalid route fails closed with a field-level debug reason) at
+  the router seam with a fake provider, because that contract sits below the
+  CLI and needs direct access to the pydantic failure and the `zabm.llm` log
+  records; a CLI-subprocess sibling covers the `--debug` user-visible half.
 - Group test files by behavior, not by size. Large domain areas are split into
   behavior-focused siblings that share fixture helpers from the domain-core
   file (for example, `test_cli_specification_refusals.py` imports
