@@ -159,7 +159,9 @@ class ModelIntentRouter:
             "meaning as a concise English evidence query. entities have kind and "
             "text; kind is manufacturer, model, component, attribute, side, task, "
             "component_a, component_b, or other. Do not choose statuses, outcomes, "
-            "citations, completeness, or answer text."
+            "citations, completeness, or answer text. "
+            "candidate_intents must be a subset of [specification, compatibility, "
+            "procedure, out_of_scope]."
         )
         raw = self._provider.complete(
             [
@@ -174,6 +176,10 @@ class ModelIntentRouter:
         try:
             route = RequestRoute.model_validate_json(normalize_json_content(raw))
         except ValidationError as exc:
+            import logging
+
+            logger = logging.getLogger("zabm.llm")
+            logger.debug(f"Routing validation error: {exc.errors()}")
             raise ProviderError("provider returned an invalid request-routing result") from exc
         if not route.normalized_question.strip():
             raise ProviderError("provider returned an empty normalized routing query")
