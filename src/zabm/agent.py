@@ -187,6 +187,7 @@ def _answer_canonical_question(
             prototype_route,
             prototype_route.normalized_question,
             data_dir,
+            provider,
         )
         if fallback_response.status == "supported":
             preanswered_response = fallback_response
@@ -254,7 +255,12 @@ def _answer_canonical_question(
         _log_response(response)
         return response
 
-    response = preanswered_response or _answer_from_valid_route(route, question, data_dir)
+    response = preanswered_response or _answer_from_valid_route(
+        route,
+        question,
+        data_dir,
+        provider,
+    )
     response = response.model_copy(update={"routing": metadata})
     if response.status == "not_found" and router.strategy == "model":
         fallback_router = prototype_router or PrototypeIntentRouter()
@@ -268,6 +274,7 @@ def _answer_canonical_question(
                 fallback_route,
                 fallback_route.normalized_question,
                 data_dir,
+                provider,
             )
             if fallback_response.status == "supported":
                 response = fallback_response
@@ -305,11 +312,12 @@ def _answer_from_valid_route(
     route: RequestRoute,
     question: str,
     data_dir: Path,
+    provider: ModelProvider | None = None,
 ) -> CanonicalResponse:
     if route.intent == "compatibility":
         return answer_compatibility(question, data_dir)
     if route.intent == "procedure":
-        return answer_procedure(question, data_dir)
+        return answer_procedure(question, data_dir, provider)
     return answer_specification(question, data_dir)
 
 

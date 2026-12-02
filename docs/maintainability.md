@@ -115,7 +115,10 @@ provider supplied by the CLI.
    `answer_specification`, `answer_compatibility`, or `answer_procedure`.
 6. The evidence module loads its generated catalog, matches the request,
    rejects ineligible records, adjudicates disagreements, and constructs a
-   `CanonicalResponse`.
+   `CanonicalResponse`. For procedures, deterministic token matching runs
+   first; only when it returns zero matches does the vector tier run, and
+   every vector-nominated candidate must pass the deterministic evidence
+   and completeness gates before it can support an answer (ADR 0012).
 7. Model-routed `not_found` and some clarification results may retry through
    the prototype router only when deterministic evidence produces a supported
    answer.
@@ -180,7 +183,7 @@ different status, or derive an answer from catalog contents directly.
 | `providers.py` | Remote model adapter and configuration | `ModelProvider`, `OpenAICompatibleProvider`, provider profiles |
 | `specifications.py` | Source acquisition and specification evidence | Manifest, verified specification ingestion, `answer_specification` |
 | `compatibility.py` | Verified compatibility evidence | Rule ingestion, explicit-rule eligibility, `answer_compatibility` |
-| `procedures.py` | PDF parsing, procedure retrieval, completeness, and answering | `ingest_retrieval`, `answer_procedure`, `resolve_procedure_evidence` |
+| `procedures.py` | PDF parsing, procedure retrieval, completeness, vector fallback retrieval, and answering | `ingest_retrieval`, `answer_procedure`, `resolve_procedure_evidence` |
 | `classification.py` | Page-block classification | `DeterministicPageBlockClassifier` |
 | `headings.py` | Heading hierarchy reconstruction | `DeterministicHeadingReconstructor` |
 | `ingestion.py` | Versioned ingestion contracts and profiles | `DocumentProfile`, stage result types, profile loading and provenance |
@@ -209,6 +212,7 @@ agent / evaluation / coverage
     |          |
     |          +--> conflicts / matching / response
     |          +--> ingestion contracts
+    |          +--> providers (procedure vector tier, ADR 0012)
     |
     +--> routing / providers / localization / observability
 
@@ -494,7 +498,10 @@ output together.
   `test_cli_evaluation.py`). Keep that pattern when adding tests: supported
   answers, refusals/clarifications, routing, and provider handling live in
   separate files; only a shared fixture helper earns a place in the core file.
-- Use deterministic PDFs, manifests, catalogs, and fake providers.
+- Use deterministic PDFs, manifests, catalogs, and fake providers. The
+  vector-tier tests use a fake OpenAI-compatible provider whose embeddings
+  are deterministic hash-based bag-of-tokens vectors, so no live embedding
+  endpoint is ever required.
 - Assert canonical outcomes, claims, citations, conflicts, refusal statuses,
   numeric checks, and exit codes rather than private helper call order.
 - Treat web acceptance as a manual check of browser rendering;
@@ -516,6 +523,7 @@ Use the narrowest diagnostic that exposes the failing seam:
 | --- | --- |
 | Wrong route | `zabm ask ... --debug --json`; inspect `routing` |
 | Missing or wrong evidence | `zabm evidence '<procedure question>' --json` |
+| Deterministic vs vector tier | `zabm ask ... --debug`; the `procedure-query` log line records `tier=` and the `vector-tier` line records candidate and accepted counts (ADR 0012) |
 | Ingestion classification issue | `zabm ingest --diagnostics --json` |
 | Source or artifact drift | `generated/ingestion-report.json`, source freeze, artifact checksums |
 | Provider failure | `zabm provider-smoke ... --json` |
@@ -532,7 +540,7 @@ sharing.
 
 | Area | Why it is concentrated | Safe direction |
 | --- | --- | --- |
-| `procedures.py` | Owns parsing, layout, headings, procedure grouping, completeness, retrieval, matching, and answer construction | Preserve its public functions; extract internal parser/grouping modules behind fixtures before attempting a larger rewrite |
+| `procedures.py` | Owns parsing, layout, headings, procedure grouping, completeness, deterministic and vector retrieval, matching, and answer construction | Preserve its public functions; extract internal parser/grouping modules behind fixtures before attempting a larger rewrite |
 | `cli.py` | Large composition root also owns rendering and operational reporting | Move reusable rendering or report presentation into modules only when another caller needs it; keep command wiring explicit |
 | `evaluation.py` | Holds models, baseline execution, retrieval variants, grading, metrics, and artifact construction | Split runner, grading, and reporting behind the existing `run_evaluation` interface if those areas begin changing independently |
 | Korean localization | Implements one language-specific profile ahead of the planned generic seam | Migrate to the language-profile tickets rather than layering more language branches |

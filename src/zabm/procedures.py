@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 from collections import Counter
@@ -55,6 +56,7 @@ from zabm.ingestion import (
     resolve_document_profile,
 )
 from zabm.matching import QUESTION_TOKENS, identity_matches, tokens, unknown_tokens
+from zabm.providers import ModelProvider, ProviderError
 from zabm.response import (
     CanonicalResponse,
     Claim,
@@ -205,6 +207,19 @@ PROCEDURE_BODY_X_MARGIN_POINTS = 24.0
 PROCEDURE_BODY_X_MARGIN_FRACTION = 0.05
 PROCEDURE_CONTENT_MATCH_COVERAGE = 0.8
 PROCEDURE_PARTIAL_MATCH_COVERAGE = 0.7
+VECTOR_TOP_K = 5
+VECTOR_MIN_SCORE = 0.0
+
+
+def _cosine_similarity(left: Sequence[float], right: Sequence[float]) -> float:
+    if len(left) != len(right):
+        return 0.0
+    dot = sum(a * b for a, b in zip(left, right, strict=False))
+    la = math.sqrt(sum(a * a for a in left))
+    lb = math.sqrt(sum(b * b for b in right))
+    if la == 0.0 or lb == 0.0:
+        return 0.0
+    return dot / (la * lb)
 
 
 class EvidenceBlock(BaseModel):
@@ -1419,7 +1434,11 @@ def _ingestion_diagnostics(
     return IngestionDiagnostics(source_pack_id=source_pack_id, pages=pages)
 
 
-def answer_procedure(question: str, data_dir: Path) -> CanonicalResponse:
+def answer_procedure(
+    question: str,
+    data_dir: Path,
+    provider: ModelProvider | None = None,
+) -> CanonicalResponse:
     catalog_path = data_dir / "generated" / "retrieval.json"
     if not catalog_path.is_file():
         return _not_found(
@@ -1443,9 +1462,19 @@ def answer_procedure(question: str, data_dir: Path) -> CanonicalResponse:
     ]
     if not matches:
         matches = _content_procedure_matches(question, catalog, sources_by_document)
+    tier = "deterministic"
+    if not matches:
+        matches = _vector_procedure_matches(
+            question,
+            catalog,
+            sources_by_document,
+            provider,
+        )
+        tier = "vector"
     logger.debug(
-        "procedure-query question=%s match_count=%d matches=%s",
+        "procedure-query question=%s tier=%s match_count=%d matches=%s",
         question,
+        tier,
         len(matches),
         [
             (
@@ -1453,7 +1482,11 @@ def answer_procedure(question: str, data_dir: Path) -> CanonicalResponse:
                 procedure.title,
                 procedure.page_numbers,
                 procedure.validation_issues,
-                match.basis if match is not None else "content-overlap",
+                match.basis
+                if match is not None
+                else "content-overlap"
+                if tier == "deterministic"
+                else "vector-nomination",
             )
             for procedure, match in matches
         ],
@@ -3315,6 +3348,104 @@ def _significant_procedure_tokens(
 ) -> set[str]:
     question_tokens = {canonical_tokens.get(token, token) for token in tokens(question)}
     return question_tokens - QUESTION_TOKENS - set(tokens(PROCEDURE_QUERY_VOCAB))
+
+
+def _vector_procedure_matches(
+    question: str,
+    catalog: RetrievalCatalog,
+    sources_by_document: dict[str, RetrievalSource],
+    provider: ModelProvider | None,
+) -> list[tuple[StoredProcedure, ProcedureMatchProvenance | None]]:
+    """Nominate procedures via provider embeddings and validate them deterministically.
+
+    The embedding model only nominates candidate pages; acceptance is owned by
+    the same evidence resolution and completeness validation the deterministic
+    tier uses (ADR 0004). Provider absence, an unconfigured embedding model,
+    transport failures, and malformed vectors all skip the tier silently so
+    behavior matches the provider-less deployment.
+    """
+    if provider is None:
+        return []
+    if not catalog.procedures:
+        return []
+    candidates = _vector_candidates(question, catalog, provider)
+    if not candidates:
+        return []
+    accepted: list[tuple[StoredProcedure, ProcedureMatchProvenance | None]] = []
+    for candidate in candidates:
+        procedure = next(
+            (
+                stored
+                for stored in catalog.procedures
+                if stored.document_id == candidate.document_id
+                and candidate.physical_page in stored.page_numbers
+            ),
+            None,
+        )
+        if procedure is None or sources_by_document.get(procedure.document_id) is None:
+            continue
+        resolved = resolve_procedure_evidence(procedure, catalog.sources)
+        issues = procedure_completeness_issues(resolved)
+        if issues:
+            continue
+        accepted.append((resolved, None))
+    logger.debug(
+        "vector-tier question=%s candidates=%d accepted=%d",
+        question,
+        len(candidates),
+        len(accepted),
+    )
+    return accepted
+
+
+@dataclass(frozen=True)
+class _VectorCandidate:
+    document_id: str
+    physical_page: int
+    score: float
+
+
+def _vector_candidates(
+    question: str,
+    catalog: RetrievalCatalog,
+    provider: ModelProvider,
+) -> list[_VectorCandidate]:
+    try:
+        page_texts = [
+            (source.document_id, page.physical_page, f"{source.title} {page.section} {page.text}")
+            for source in catalog.sources
+            for page in source.pages
+            if page.ingestion_outcome == "answer-eligible"
+            or page.ingestion_outcome == "transcription-verified"
+        ]
+        vectors = provider.embed([question, *(text for _, _, text in page_texts)])
+        if len(vectors) != len(page_texts) + 1:
+            return []
+        query_vector = vectors[0]
+        scored = [
+            _VectorCandidate(
+                document_id=document_id,
+                physical_page=physical_page,
+                score=_cosine_similarity(query_vector, vector),
+            )
+            for (document_id, physical_page, _), vector in zip(page_texts, vectors[1:], strict=True)
+        ]
+    except ProviderError as exc:
+        logger.debug("vector-tier skipped: provider embedding failed: %s", exc)
+        return []
+    scored = [candidate for candidate in scored if candidate.score > VECTOR_MIN_SCORE]
+    scored.sort(
+        key=lambda candidate: (-candidate.score, candidate.document_id, candidate.physical_page)
+    )
+    top = scored[:VECTOR_TOP_K]
+    seen: set[tuple[str, int]] = set()
+    unique: list[_VectorCandidate] = []
+    for candidate in top:
+        key = (candidate.document_id, candidate.physical_page)
+        if key not in seen:
+            seen.add(key)
+            unique.append(candidate)
+    return unique
 
 
 def _has_matching_partial_procedure(

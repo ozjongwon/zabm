@@ -71,6 +71,10 @@ _Avoid_: not found
 The source pack contains no adequate or complete evidence for the request, so no substantive answer is given.
 _Avoid_: unknown, no result
 
+**Vector tier**:
+The fallback procedure-retrieval strategy that nominates candidate pages from provider embeddings when deterministic token matching returns no match. The embedding model only nominates; application code still validates every candidate against its stored evidence before any answer is built (ADR 0012).
+_Avoid_: semantic search, RAG retrieval
+
 **Conflicting evidence**:
 Two or more applicable pieces of evidence disagree, so no answer is given unless their applicability clearly resolves the disagreement.
 
